@@ -26,6 +26,10 @@ export default function Agenda() {
   const [medicos, setMedicos] = useState<Medico[]>([])
   const [error, setError] = useState('')
   const [mostrarForm, setMostrarForm] = useState(params.get('nueva') === '1')
+  const [vista, setVista] = useState<'dia' | 'semana'>(params.get('vista') === 'semana' ? 'semana' : 'dia')
+  const [semana, setSemana] = useState<Cita[]>([])
+  const lunes = (() => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d })()
+  const diasSemana = Array.from({ length: 7 }, (_, i) => { const d = new Date(lunes); d.setDate(d.getDate() + i); return d.toISOString().slice(0, 10) })
 
   async function cargar() {
     const desde = new Date(`${fecha}T00:00:00-06:00`).toISOString()
@@ -36,7 +40,15 @@ export default function Agenda() {
     if (error) setError(errorTexto(error)); else setCitas(data as unknown as Cita[])
   }
 
-  useEffect(() => { cargar() }, [fecha])
+  async function cargarSemana() {
+    const desde = new Date(`${diasSemana[0]}T00:00:00-06:00`).toISOString()
+    const hasta = new Date(`${diasSemana[6]}T23:59:59-06:00`).toISOString()
+    const { data, error } = await supabase.from('citas')
+      .select('id, paciente_id, inicia_en, estado, monto, motivo, confirmada_por_whatsapp, cancelada_por_whatsapp, recordatorio_enviado_en, descuento_estado, pacientes(nombre, encargado_telefono), medicos(nombre), cobros(id, anulado)')
+      .gte('inicia_en', desde).lte('inicia_en', hasta).order('inicia_en')
+    if (error) setError(errorTexto(error)); else setSemana(data as unknown as Cita[])
+  }
+  useEffect(() => { if (vista === 'dia') cargar(); else cargarSemana() }, [fecha, vista])
   useEffect(() => {
     supabase.from('medicos').select('id, nombre, especialidad, tarifa_consulta').eq('activo', true).order('nombre')
       .then(({ data }) => setMedicos((data ?? []) as Medico[]))
@@ -50,7 +62,7 @@ export default function Agenda() {
 
   const puedeCobrar = perfil?.rol !== 'doctora'
 
-  const moverDia = (n: number) => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); setFecha(d.toISOString().slice(0, 10)) }
+  const moverDia = (n: number) => { if (vista === 'semana') n *= 7; const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); setFecha(d.toISOString().slice(0, 10)) }
   const esHoy = fecha === hoyGT()
   const nombreDia = new Date(fecha + 'T12:00:00').toLocaleDateString('es-GT', { weekday: 'long', day: 'numeric', month: 'long' })
   const activas = citas.filter((c) => !['cancelada', 'no_asistio'].includes(c.estado))
@@ -60,6 +72,10 @@ export default function Agenda() {
   return (
     <>
       <Encabezado titulo="Agenda" ayuda="Las citas del día. Cada cita pasa por: agendada → confirmada → atendida → cobrada.">
+        <div className="selector-vista" role="group" aria-label="Vista">
+          <button className={vista === 'dia' ? '' : 'secundario'} onClick={() => setVista('dia')}>Día</button>
+          <button className={vista === 'semana' ? '' : 'secundario'} onClick={() => setVista('semana')}>Semana</button>
+        </div>
         <div className="dia-nav">
           <button className="secundario" aria-label="Día anterior" onClick={() => moverDia(-1)}><ChevronLeft size={18} /></button>
           {!esHoy && <button className="secundario" onClick={() => setFecha(hoyGT())}>Hoy</button>}
@@ -69,8 +85,31 @@ export default function Agenda() {
         <button onClick={() => setMostrarForm(!mostrarForm)}>{mostrarForm ? 'Cerrar' : '+ Nueva cita'}</button>
       </Encabezado>
       {error && <div className="alerta error">{error}</div>}
-      {mostrarForm && <NuevaCita medicos={medicos} fecha={fecha} alGuardar={() => { setMostrarForm(false); cargar() }} />}
+      {mostrarForm && <NuevaCita medicos={medicos} fecha={fecha} alGuardar={(f) => { setMostrarForm(false); setFecha(f); if (vista === 'dia') cargar(); else cargarSemana() }} />}
 
+      {vista === 'semana' && (
+        <div className="tarjeta">
+          <div className="semana">
+            {diasSemana.map((d) => {
+              const del = semana.filter((c) => new Date(c.inicia_en).toLocaleDateString('en-CA', { timeZone: 'America/Guatemala' }) === d)
+              const titulo = new Date(d + 'T12:00:00').toLocaleDateString('es-GT', { weekday: 'short', day: 'numeric', month: 'short' })
+              return (
+                <div key={d} className={`semana-dia ${d === hoyGT() ? 'hoy' : ''}`}>
+                  <h3 title="Ver este día" onClick={() => { setFecha(d); setVista('dia') }}>{titulo} · {del.filter((c) => !['cancelada', 'no_asistio'].includes(c.estado)).length}</h3>
+                  {del.length === 0 && <span className="muted" style={{ fontSize: '.8rem' }}>Sin citas</span>}
+                  {del.map((c) => (
+                    <Link key={c.id} to={`/pacientes/${c.paciente_id}`} className={`semana-cita e-${c.estado}`} title={`${estados[c.estado]} · ${c.medicos?.nombre ?? ''}`}>
+                      <b>{horaGT(c.inicia_en)}</b> {c.pacientes?.nombre}
+                    </Link>
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {vista === 'dia' && <>
       <div className="pasos">
         <span className="chip">{esHoy ? `Hoy, ${nombreDia}` : nombreDia.charAt(0).toUpperCase() + nombreDia.slice(1)}</span>
         <span className="chip"><b>{activas.length}</b> citas</span>
@@ -118,18 +157,25 @@ export default function Agenda() {
           </table>
         )}
       </div>
+      </>}
     </>
   )
 }
 
-function NuevaCita({ medicos, fecha, alGuardar }: { medicos: Medico[]; fecha: string; alGuardar: () => void }) {
+type Espacio = { inicia_en: string; hora: string }
+
+function NuevaCita({ medicos, fecha: fechaInicial, alGuardar }: { medicos: Medico[]; fecha: string; alGuardar: (fecha: string) => void }) {
+  const [fecha, setFecha] = useState(fechaInicial < hoyGT() ? hoyGT() : fechaInicial)
+  const [espacios, setEspacios] = useState<Espacio[] | null>(null)
+  const [tieneHorario, setTieneHorario] = useState(false)
+  const [otraHora, setOtraHora] = useState(false)
   const { perfil } = useSesion()
   const [busqueda, setBusqueda] = useState('')
   const [pacientes, setPacientes] = useState<Paciente[]>([])
   const [paciente, setPaciente] = useState<Paciente | null>(null)
   const [nuevo, setNuevo] = useState({ nombre: '', fecha_nacimiento: '', encargado_nombre: '', encargado_telefono: '' })
   const [medicoId, setMedicoId] = useState('')
-  const [hora, setHora] = useState('08:00')
+  const [hora, setHora] = useState('')
   const [motivo, setMotivo] = useState('')
   const [monto, setMonto] = useState('')
   const [motivoAjuste, setMotivoAjuste] = useState('')
@@ -137,6 +183,18 @@ function NuevaCita({ medicos, fecha, alGuardar }: { medicos: Medico[]; fecha: st
 
   const medico = medicos.find((m) => m.id === medicoId)
   const ajustado = medico && monto !== '' && Number(monto) !== Number(medico.tarifa_consulta)
+
+  useEffect(() => {
+    if (medicos.length === 1 && !medicoId) setMedicoId(medicos[0].id)
+  }, [medicos])
+  useEffect(() => {
+    setEspacios(null); setHora('')
+    if (!medicoId) return
+    supabase.from('horarios_medico').select('id', { count: 'exact', head: true }).eq('medico_id', medicoId)
+      .then(({ count }) => { setTieneHorario((count ?? 0) > 0); setOtraHora((count ?? 0) === 0) })
+    supabase.rpc('horarios_libres', { p_medico: medicoId, p_fecha: fecha })
+      .then(({ data }) => setEspacios((data ?? []) as Espacio[]))
+  }, [medicoId, fecha])
 
   useEffect(() => {
     if (busqueda.length < 2) { setPacientes([]); return }
@@ -150,6 +208,7 @@ function NuevaCita({ medicos, fecha, alGuardar }: { medicos: Medico[]; fecha: st
   async function guardar(e: React.FormEvent) {
     e.preventDefault(); setError('')
     if (!medico) return setError('Elige el médico')
+    if (!hora) return setError('Elige la hora de la cita')
     if (ajustado && !motivoAjuste.trim()) return setError('Escribe por qué el monto es distinto a la tarifa')
     let pacienteId = paciente?.id
     if (!pacienteId) {
@@ -170,7 +229,7 @@ function NuevaCita({ medicos, fecha, alGuardar }: { medicos: Medico[]; fecha: st
       creado_por: perfil?.id,
     })
     if (error) return setError(errorTexto(error))
-    alGuardar()
+    alGuardar(fecha)
   }
 
   return (
@@ -210,10 +269,23 @@ function NuevaCita({ medicos, fecha, alGuardar }: { medicos: Medico[]; fecha: st
             {medicos.map((m) => <option key={m.id} value={m.id}>{m.nombre} · {m.especialidad} · {Q(m.tarifa_consulta)}</option>)}
           </select>
         </label>
-        <label>Hora<input type="time" value={hora} onChange={(e) => setHora(e.target.value)} /></label>
+        <label>Fecha<input type="date" value={fecha} min={hoyGT()} onChange={(e) => setFecha(e.target.value)} /></label>
         <label>Motivo<input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>
         <label>Monto (Q)<input type="number" min="0" step="0.01" placeholder={medico ? String(medico.tarifa_consulta) : ''} value={monto} onChange={(e) => setMonto(e.target.value)} /></label>
       </div>
+      {medico && (
+        <div style={{ marginTop: '.75rem' }}>
+          <strong>Hora</strong>
+          {tieneHorario && espacios && (espacios.length > 0 ? (
+            <div className="slots">
+              {espacios.map((e) => <button type="button" key={e.hora} className={hora === e.hora && !otraHora ? '' : 'secundario'} onClick={() => { setHora(e.hora); setOtraHora(false) }}>{e.hora}</button>)}
+            </div>
+          ) : <p className="muted" style={{ margin: '.3rem 0' }}>No quedan espacios libres este día (o no hay consulta). Prueba otra fecha.</p>)}
+          {!tieneHorario && <p className="muted" style={{ margin: '.3rem 0' }}>Este médico aún no tiene horario de atención configurado; escribe la hora.</p>}
+          {tieneHorario && !otraHora && <button type="button" className="texto" onClick={() => { setOtraHora(true); setHora('') }}>Otra hora fuera de horario</button>}
+          {otraHora && <div className="fila" style={{ maxWidth: 220, marginTop: '.3rem' }}><input type="time" value={hora} onChange={(e) => setHora(e.target.value)} /></div>}
+        </div>
+      )}
       {ajustado && (
         <label style={{ marginTop: '.75rem' }}>¿Por qué cambia el monto? (queda registrado; si es menor a la tarifa, el administrador debe autorizarlo antes de cobrar)
           <input value={motivoAjuste} onChange={(e) => setMotivoAjuste(e.target.value)} />

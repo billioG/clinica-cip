@@ -160,10 +160,12 @@ function Banco() {
   )
 }
 
-type Medico = { id?: string; nombre: string; especialidad: string; tarifa_consulta: number; es_externo: boolean; activo: boolean; acuerdo_tipo?: 'porcentaje' | 'fijo'; acuerdo_valor?: number }
+type Medico = { id?: string; nombre: string; especialidad: string; tarifa_consulta: number; es_externo: boolean; activo: boolean; acuerdo_tipo?: 'porcentaje' | 'fijo'; acuerdo_valor?: number; perfil_id?: string | null }
 
 function Medicos() {
   const [lista, setLista] = useState<Medico[]>([])
+  const [usuarios, setUsuarios] = useState<Perfil[]>([])
+  useEffect(() => { supabase.from('perfiles').select('*').eq('activo', true).order('nombre').then(({ data }) => setUsuarios((data ?? []) as Perfil[])) }, [])
   const [nuevo, setNuevo] = useState<Medico>({ nombre: '', especialidad: 'Pediatría', tarifa_consulta: 300, es_externo: false, activo: true })
   const [error, setError] = useState('')
   const cargar = () => supabase.from('medicos').select('*').order('nombre').then(({ data }) => setLista((data ?? []) as Medico[]))
@@ -179,7 +181,7 @@ function Medicos() {
     <div className="tarjeta">
       {error && <div className="alerta error">{error}</div>}
       <table>
-        <thead><tr><th>Nombre</th><th>Especialidad</th><th className="num">Tarifa</th><th>Visitante</th><th>Acuerdo: parte de la clínica</th><th>Activo</th><th></th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Especialidad</th><th className="num">Tarifa</th><th>Visitante</th><th>Acuerdo: parte de la clínica</th><th title="Quién puede editar el horario de este médico">Usuario que edita su horario</th><th>Activo</th><th></th></tr></thead>
         <tbody>
           {lista.map((m, i) => (
             <tr key={m.id}>
@@ -194,6 +196,10 @@ function Medicos() {
                     <option value="porcentaje">% del cobro</option><option value="fijo">Q por consulta</option>
                   </select>
                 </span>) : <span className="muted">—</span>}</td>
+              <td><select value={m.perfil_id ?? ''} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, perfil_id: e.target.value || null } : x))}>
+                <option value="">Solo administrador</option>
+                {usuarios.filter((u) => u.rol !== 'recepcion').map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+              </select></td>
               <td><input type="checkbox" checked={m.activo} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, activo: e.target.checked } : x))} /></td>
               <td><button className="secundario" onClick={() => guardar(m)}>Guardar</button></td>
             </tr>
@@ -203,6 +209,7 @@ function Medicos() {
             <td><input value={nuevo.especialidad} onChange={(e) => setNuevo({ ...nuevo, especialidad: e.target.value })} /></td>
             <td><input type="number" value={nuevo.tarifa_consulta} style={{ width: 100 }} onChange={(e) => setNuevo({ ...nuevo, tarifa_consulta: Number(e.target.value) })} /></td>
             <td><input type="checkbox" checked={nuevo.es_externo} onChange={(e) => setNuevo({ ...nuevo, es_externo: e.target.checked })} /></td>
+            <td></td>
             <td></td>
             <td></td>
             <td><button disabled={!nuevo.nombre.trim()} onClick={() => guardar(nuevo)}>Agregar</button></td>

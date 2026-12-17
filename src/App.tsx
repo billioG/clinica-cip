@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Home, CalendarDays, Users, MessageCircle, CircleDollarSign, Wallet, Receipt, Pill, BarChart3, Settings, Menu, X, LogOut } from 'lucide-react'
+import { Home, CalendarDays, Users, MessageCircle, CircleDollarSign, Wallet, Receipt, Pill, BarChart3, Settings, Clock, Menu, X, LogOut } from 'lucide-react'
 import { useSesion } from './lib/sesion'
 import { supabase, type Rol } from './lib/supabase'
 import Login from './pages/Login'
@@ -16,6 +16,7 @@ import Dashboard from './pages/Dashboard'
 import Egresos from './pages/Egresos'
 import FichaPaciente from './pages/FichaPaciente'
 import WhatsApp from './pages/WhatsApp'
+import Horario from './pages/Horario'
 import { alertasInventario, type AlertaInv } from './lib/sugerencias'
 
 type Item = { to: string; texto: string; icono: ComponentType<{ size?: number }>; roles: Rol[] }
@@ -26,6 +27,7 @@ const grupos: { titulo: string; items: Item[] }[] = [
     { to: '/hoy', texto: 'Inicio', icono: Home, roles: TODOS },
     { to: '/agenda', texto: 'Agenda', icono: CalendarDays, roles: TODOS },
     { to: '/pacientes', texto: 'Pacientes', icono: Users, roles: TODOS },
+    { to: '/horario', texto: 'Horario de atención', icono: Clock, roles: ['doctora', 'administrador'] },
     { to: '/whatsapp', texto: 'WhatsApp', icono: MessageCircle, roles: CAJA },
   ] },
   { titulo: 'Dinero', items: [
@@ -139,6 +141,7 @@ export default function App() {
           <Route path="/consulta/:citaId" element={<Consulta />} />
           <Route path="/pacientes" element={<Pacientes />} />
           <Route path="/pacientes/:id" element={<FichaPaciente />} />
+          {perfil.rol !== 'recepcion' && <Route path="/horario" element={<Horario />} />}
           <Route path="/whatsapp" element={<WhatsApp />} />
           <Route path="/cobrar" element={<Cobrar />} />
           <Route path="/farmacia" element={<Farmacia />} />
