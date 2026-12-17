@@ -93,7 +93,7 @@ function Cobros() {
             <td>{c.cobrado_en.slice(0, 10)} {horaGT(c.cobrado_en)}</td>
             <td>{nombres[c.cobrado_por]}</td>
             <td>{c.cobro_detalle.map((d) => `${d.cantidad > 1 ? d.cantidad + ' × ' : ''}${d.descripcion}`).join(', ')}{c.anulado && <div className="diferencia-neg">Anulado: {c.anulado_motivo}</div>}</td>
-            <td>{c.metodo === 'pos' ? `POS ${c.referencia_pos ?? ''}` : 'Efectivo'}</td>
+            <td>{c.metodo === 'pos' ? `POS ${c.referencia_pos ?? ''}` : c.metodo === 'transferencia' ? `Transferencia ${c.referencia_pos ?? ''}` : 'Efectivo'}</td>
             <td className="num">{Q(c.total)}</td>
             <td>{!c.anulado && <button className="peligro" onClick={() => anular(c.id)}>Anular</button>}</td>
           </tr>

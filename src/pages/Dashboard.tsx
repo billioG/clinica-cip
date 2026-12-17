@@ -56,7 +56,7 @@ export default function Dashboard() {
     const hojas = [
       { sheet: 'Resumen', data: [[t('Indicador'), t('Valor')],
         ...([['Periodo', `${desde} a ${hasta}`], ['Ingresos', k.ingresos], ['  Consultas', k.ingresos_consultas], ['  Farmacia', k.ingresos_farmacia], ['Egresos', k.egresos], ['Utilidad', k.ingresos - k.egresos],
-          ['Efectivo', k.efectivo], ['POS', k.pos], ['Citas', k.citas], ['Atendidas', k.atendidas], ['No asistió', k.no_asistio], ['Canceladas', k.canceladas], ['Pacientes nuevos', k.pacientes_nuevos],
+          ['Efectivo', k.efectivo], ['POS', k.pos], ['Transferencias', k.transferencia ?? 0], ['Citas', k.citas], ['Atendidas', k.atendidas], ['No asistió', k.no_asistio], ['Canceladas', k.canceladas], ['Pacientes nuevos', k.pacientes_nuevos],
           ['Faltante de caja', k.faltante_caja], ['Cobros anulados', k.anulaciones]] as [string, string | number][]).map(([a, b]) => [{ value: a }, typeof b === 'number' ? { type: Number, value: Number(b) } : { value: b }])] },
       { sheet: 'Por día', data: [[t('Fecha'), t('Ingresos'), t('Egresos'), t('Citas')], ...r.por_dia.map((d) => [{ value: d.dia }, { type: Number, value: Number(d.ingresos) }, { type: Number, value: Number(d.egresos) }, { type: Number, value: Number(d.citas) }])] },
       { sheet: 'Productos', data: [[t('Producto'), t('Unidades'), t('Monto')], ...r.top_productos.map((p) => [{ value: p.nombre }, { type: Number, value: Number(p.unidades) }, { type: Number, value: Number(p.monto) }])] },

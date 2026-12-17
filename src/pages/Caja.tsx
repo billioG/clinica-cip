@@ -3,7 +3,7 @@ import { supabase, Q, horaGT, errorTexto } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import Encabezado from '../components/Encabezado'
 
-type Cobro = { id: string; metodo: 'efectivo' | 'pos'; total: number; referencia_pos: string | null; cobrado_en: string; anulado: boolean; cobro_detalle: { descripcion: string; cantidad: number }[] }
+type Cobro = { id: string; metodo: 'efectivo' | 'pos' | 'transferencia'; total: number; referencia_pos: string | null; cobrado_en: string; anulado: boolean; cobro_detalle: { descripcion: string; cantidad: number }[] }
 type Corte = { id: string; fecha: string; efectivo_contado: number | null; cerrado_en: string | null; observaciones: string | null }
 
 export default function Caja() {
@@ -32,6 +32,7 @@ export default function Caja() {
   const validos = cobros.filter((c) => !c.anulado)
   const efectivo = validos.filter((c) => c.metodo === 'efectivo').reduce((s, c) => s + Number(c.total), 0)
   const pos = validos.filter((c) => c.metodo === 'pos').reduce((s, c) => s + Number(c.total), 0)
+  const transf = validos.filter((c) => c.metodo === 'transferencia').reduce((s, c) => s + Number(c.total), 0)
 
   async function cerrar() {
     setError('')
@@ -54,6 +55,7 @@ export default function Caja() {
       <div className="kpis">
         <div className="kpi"><small>Efectivo que debe haber</small><strong>{verEsperado ? Q(esperado) : '🔒'}</strong>{!verEsperado && <small className="muted">Se muestra al cerrar el corte</small>}</div>
         <div className="kpi"><small>Cobrado por POS</small><strong>{Q(pos)}</strong></div>
+        {transf > 0 && <div className="kpi"><small>Transferencias</small><strong>{Q(transf)}</strong></div>}
         <div className="kpi"><small>Cobros</small><strong>{validos.length}</strong></div>
         {dif !== null && <div className="kpi"><small>Diferencia de efectivo</small><strong className={dif < 0 ? 'diferencia-neg' : 'diferencia-ok'}>{Q(dif)}</strong></div>}
       </div>
@@ -82,8 +84,8 @@ export default function Caja() {
             <tr key={c.id} style={c.anulado ? { textDecoration: 'line-through', opacity: .5 } : {}}>
               <td>{horaGT(c.cobrado_en)}</td>
               <td>{c.cobro_detalle.map((d) => `${d.cantidad > 1 ? d.cantidad + ' × ' : ''}${d.descripcion}`).join(', ')}</td>
-              <td>{c.metodo === 'pos' ? `POS ${c.referencia_pos ?? ''}` : 'Efectivo'}</td>
-              <td className="num">{verEsperado || c.metodo === 'pos' ? Q(c.total) : '•••'}</td>
+              <td>{c.metodo === 'pos' ? `POS ${c.referencia_pos ?? ''}` : c.metodo === 'transferencia' ? `Transferencia ${c.referencia_pos ?? ''}` : 'Efectivo'}</td>
+              <td className="num">{verEsperado || c.metodo !== 'efectivo' ? Q(c.total) : '•••'}</td>
             </tr>
           ))}</tbody>
         </table>

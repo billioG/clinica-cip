@@ -14,7 +14,7 @@ export default function Cobrar() {
   const [productos, setProductos] = useState<Producto[]>([])
   const [busqueda, setBusqueda] = useState('')
   const [items, setItems] = useState<Item[]>([])
-  const [metodo, setMetodo] = useState<'efectivo' | 'pos'>('efectivo')
+  const [metodo, setMetodo] = useState<'efectivo' | 'pos' | 'transferencia'>('efectivo')
   const [referencia, setReferencia] = useState('')
   const [recibido, setRecibido] = useState('')
   const [error, setError] = useState('')
@@ -50,18 +50,18 @@ export default function Cobrar() {
     const { error } = await supabase.rpc('registrar_cobro', {
       p_cita_id: cita?.id ?? null,
       p_metodo: metodo,
-      p_referencia_pos: metodo === 'pos' ? referencia : null,
+      p_referencia_pos: metodo !== 'efectivo' ? referencia : null,
       p_items: items.map((i) => ({ producto_id: i.id, cantidad: i.cantidad })),
     })
     setEnviando(false)
     if (error) return setError(errorTexto(error))
-    setOk(`Cobro registrado por ${Q(total)} (${metodo === 'pos' ? 'POS' : 'efectivo'}).`)
+    setOk(`Cobro registrado por ${Q(total)} (${{ pos: 'POS', efectivo: 'efectivo', transferencia: 'transferencia' }[metodo]}).`)
     setItems([]); setReferencia(''); setRecibido(''); setParams({})
   }
 
   return (
     <>
-      <Encabezado titulo="Cobrar" ayuda="Elige la cita, agrega los medicamentos si los hay y registra si pagó en efectivo o con POS. El total lo calcula el sistema." />
+      <Encabezado titulo="Cobrar" ayuda="Elige la cita, agrega los medicamentos si los hay y registra si pagó en efectivo, con POS o por transferencia. El total lo calcula el sistema." />
       {error && <div className="alerta error">{error}</div>}
       {ok && <div className="alerta ok">{ok}</div>}
 
@@ -112,20 +112,21 @@ export default function Cobrar() {
       <div className="tarjeta">
         <div className="fila">
           <label>Forma de pago
-            <select value={metodo} onChange={(e) => setMetodo(e.target.value as 'efectivo' | 'pos')}>
+            <select value={metodo} onChange={(e) => setMetodo(e.target.value as 'efectivo' | 'pos' | 'transferencia')}>
               <option value="efectivo">Efectivo</option>
               <option value="pos">Tarjeta (POS)</option>
+              <option value="transferencia">Transferencia o depósito</option>
             </select>
           </label>
-          {metodo === 'pos'
-            ? <label>No. de autorización del voucher<input value={referencia} onChange={(e) => setReferencia(e.target.value)} /></label>
+          {metodo !== 'efectivo'
+            ? <label>{metodo === 'pos' ? 'No. de autorización del voucher' : 'No. de referencia o boleta'}<input value={referencia} onChange={(e) => setReferencia(e.target.value)} /></label>
             : <label>Recibido (para calcular vuelto)<input type="number" value={recibido} onChange={(e) => setRecibido(e.target.value)} /></label>}
           <div className="kpi"><small>Total a cobrar</small><strong>{Q(total)}</strong>
             {vuelto !== null && <div className={vuelto < 0 ? 'diferencia-neg' : 'diferencia-ok'}>Vuelto: {Q(vuelto)}</div>}
           </div>
         </div>
         <br />
-        <button disabled={enviando || total <= 0 || (metodo === 'pos' && !referencia.trim())} onClick={cobrar}>Registrar cobro</button>
+        <button disabled={enviando || (total <= 0 && !cita) || (metodo !== 'efectivo' && !referencia.trim())} onClick={cobrar}>Registrar cobro</button>
         <p className="muted">Los precios los toma el sistema. Un cobro no se puede borrar; solo el administrador puede anularlo.</p>
       </div>
     </>
