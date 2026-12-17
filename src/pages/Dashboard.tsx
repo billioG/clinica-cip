@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, Q, hoyGT, errorTexto } from '../lib/supabase'
 import { BarrasTiempo, BarrasRanking, MapaCalor, Kpi, COLOR } from '../components/Graficas'
+import Encabezado from '../components/Encabezado'
 import { generarSugerencias, alertasInventario, type Resumen, type AlertaInv } from '../lib/sugerencias'
 
 type Periodo = '7' | '30' | 'mes' | 'mes_ant' | '90' | 'anio'
@@ -69,10 +70,9 @@ export default function Dashboard() {
   const k = r?.kpis
   return (
     <>
-      <div className="fila" style={{ marginBottom: '.5rem' }}>
-        <h1 style={{ margin: 0 }}>Dashboard</h1>
-        <button className="secundario" style={{ flex: '0 0 auto' }} disabled={!r} onClick={descargarReporte}>Descargar reporte (Excel)</button>
-      </div>
+      <Encabezado titulo="Reportes" ayuda="Cómo va la clínica: ingresos, gastos, citas, días con más pacientes y sugerencias. Elige el periodo abajo.">
+        <button className="secundario" disabled={!r} onClick={descargarReporte}>Descargar reporte (Excel)</button>
+      </Encabezado>
       <div className="filtros">
         {(Object.keys(NOMBRES) as Periodo[]).map((p) => <button key={p} className={p === periodo ? '' : 'secundario'} onClick={() => setPeriodo(p)}>{NOMBRES[p]}</button>)}
         <span className="muted">{desde} a {hasta}</span>

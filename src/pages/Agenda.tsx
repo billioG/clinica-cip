@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
+import Encabezado from '../components/Encabezado'
 import { supabase, Q, hoyGT, horaGT, errorTexto } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 
@@ -18,11 +20,12 @@ const estados: Record<string, string> = {
 
 export default function Agenda() {
   const { perfil } = useSesion()
-  const [fecha, setFecha] = useState(hoyGT())
+  const [params] = useSearchParams()
+  const [fecha, setFecha] = useState(params.get('fecha') || hoyGT())
   const [citas, setCitas] = useState<Cita[]>([])
   const [medicos, setMedicos] = useState<Medico[]>([])
   const [error, setError] = useState('')
-  const [mostrarForm, setMostrarForm] = useState(false)
+  const [mostrarForm, setMostrarForm] = useState(params.get('nueva') === '1')
 
   async function cargar() {
     const desde = new Date(`${fecha}T00:00:00-06:00`).toISOString()
@@ -40,49 +43,71 @@ export default function Agenda() {
   }, [])
 
   async function cambiarEstado(id: string, estado: string) {
+    if (estado === 'cancelada' && !window.confirm('¿Cancelar esta cita?')) return
     const { error } = await supabase.from('citas').update({ estado }).eq('id', id)
     if (error) setError(errorTexto(error)); else cargar()
   }
 
   const puedeCobrar = perfil?.rol !== 'doctora'
 
+  const moverDia = (n: number) => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); setFecha(d.toISOString().slice(0, 10)) }
+  const esHoy = fecha === hoyGT()
+  const nombreDia = new Date(fecha + 'T12:00:00').toLocaleDateString('es-GT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const activas = citas.filter((c) => !['cancelada', 'no_asistio'].includes(c.estado))
+  const cuenta = (e: string) => citas.filter((c) => c.estado === e).length
+  const sinCobrar = activas.filter((c) => !c.cobros.some((x) => !x.anulado)).length
+
   return (
     <>
-      <div className="fila" style={{ marginBottom: '1rem' }}>
-        <h1 style={{ margin: 0 }}>Agenda</h1>
-        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} style={{ flex: '0 0 auto' }} />
-        <button style={{ flex: '0 0 auto' }} onClick={() => setMostrarForm(!mostrarForm)}>
-          {mostrarForm ? 'Cerrar' : '+ Nueva cita'}
-        </button>
-      </div>
+      <Encabezado titulo="Agenda" ayuda="Las citas del día. Cada cita pasa por: agendada → confirmada → atendida → cobrada.">
+        <div className="dia-nav">
+          <button className="secundario" aria-label="Día anterior" onClick={() => moverDia(-1)}><ChevronLeft size={18} /></button>
+          {!esHoy && <button className="secundario" onClick={() => setFecha(hoyGT())}>Hoy</button>}
+          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          <button className="secundario" aria-label="Día siguiente" onClick={() => moverDia(1)}><ChevronRight size={18} /></button>
+        </div>
+        <button onClick={() => setMostrarForm(!mostrarForm)}>{mostrarForm ? 'Cerrar' : '+ Nueva cita'}</button>
+      </Encabezado>
       {error && <div className="alerta error">{error}</div>}
       {mostrarForm && <NuevaCita medicos={medicos} fecha={fecha} alGuardar={() => { setMostrarForm(false); cargar() }} />}
 
+      <div className="pasos">
+        <span className="chip">{esHoy ? `Hoy, ${nombreDia}` : nombreDia.charAt(0).toUpperCase() + nombreDia.slice(1)}</span>
+        <span className="chip"><b>{activas.length}</b> citas</span>
+        <span className="chip"><b>{cuenta('agendada')}</b> sin confirmar</span>
+        <span className="chip"><b>{cuenta('confirmada')}</b> confirmadas</span>
+        <span className="chip"><b>{cuenta('atendida')}</b> atendidas</span>
+        {puedeCobrar && <span className="chip"><b>{sinCobrar}</b> sin cobrar</span>}
+      </div>
+
       <div className="tarjeta">
-        {citas.length === 0 ? <p className="muted">No hay citas para este día.</p> : (
+        {citas.length === 0 ? <p className="muted">No hay citas para este día. Usa “+ Nueva cita” para agendar una.</p> : (
           <table>
             <thead><tr><th>Hora</th><th>Paciente</th><th>Médico</th><th>Estado</th><th className="num">Monto</th><th></th></tr></thead>
             <tbody>
               {citas.map((c) => {
                 const cobrada = c.cobros.some((x) => !x.anulado)
+                const viva = ['agendada', 'confirmada'].includes(c.estado)
                 return (
-                  <tr key={c.id}>
-                    <td>{horaGT(c.inicia_en)}</td>
+                  <tr key={c.id} style={['cancelada', 'no_asistio'].includes(c.estado) ? { opacity: .55 } : {}}>
+                    <td style={{ whiteSpace: 'nowrap' }}><strong>{horaGT(c.inicia_en)}</strong></td>
                     <td><Link to={`/pacientes/${c.paciente_id}`}>{c.pacientes?.nombre}</Link><div className="muted">{c.motivo}</div></td>
                     <td>{c.medicos?.nombre}</td>
-                    <td><span className={`etiqueta e-${c.estado}`}>{estados[c.estado]}</span>{(c.confirmada_por_whatsapp || c.cancelada_por_whatsapp) && <span className="muted" title="Respondió por WhatsApp"> vía WhatsApp</span>}{c.recordatorio_enviado_en && c.estado === 'agendada' && <span className="muted" title="Recordatorio enviado"> · recordatorio enviado</span>}{cobrada && <span className="etiqueta e-confirmada" style={{ marginLeft: 4 }}>Cobrada</span>}</td>
+                    <td>
+                      <span className={`etiqueta e-${c.estado}`}>{estados[c.estado]}</span>
+                      {cobrada && <span className="etiqueta e-confirmada" style={{ marginLeft: 4 }}>Cobrada</span>}
+                      {(c.confirmada_por_whatsapp || c.cancelada_por_whatsapp) && <div className="muted" title="Respondió por WhatsApp"><MessageCircle size={12} /> vía WhatsApp</div>}
+                      {c.recordatorio_enviado_en && c.estado === 'agendada' && <div className="muted"><MessageCircle size={12} /> recordatorio enviado</div>}
+                    </td>
                     <td className="num">{Q(c.monto)}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      {c.estado === 'agendada' && <button className="secundario" onClick={() => cambiarEstado(c.id, 'confirmada')}>Confirmar</button>}{' '}
-                      {perfil?.rol !== 'recepcion' && ['agendada', 'confirmada', 'atendida'].includes(c.estado) && <Link to={`/consulta/${c.id}`}><button>Atender</button></Link>}{' '}
-                      {puedeCobrar && !cobrada && !['cancelada', 'no_asistio'].includes(c.estado) && <Link to={`/cobrar?cita=${c.id}`}><button>Cobrar</button></Link>}{' '}
-                      {['agendada', 'confirmada'].includes(c.estado) && (
-                        <select value="" onChange={(e) => e.target.value && cambiarEstado(c.id, e.target.value)} style={{ width: 'auto' }}>
-                          <option value="">Más…</option>
-                          <option value="cancelada">Cancelar</option>
-                          <option value="no_asistio">No asistió</option>
-                        </select>
-                      )}
+                    <td>
+                      <div className="acciones-cita">
+                        {c.estado === 'agendada' && <button className="secundario" onClick={() => cambiarEstado(c.id, 'confirmada')}>Confirmar</button>}
+                        {perfil?.rol !== 'recepcion' && (viva || c.estado === 'atendida') && <Link className="boton" to={`/consulta/${c.id}`}>{c.estado === 'atendida' ? 'Ver consulta' : 'Atender'}</Link>}
+                        {puedeCobrar && !cobrada && !['cancelada', 'no_asistio'].includes(c.estado) && <Link className="boton" to={`/cobrar?cita=${c.id}`}>Cobrar</Link>}
+                        {viva && <button className="texto" title="El paciente no llegó" onClick={() => cambiarEstado(c.id, 'no_asistio')}>No vino</button>}
+                        {viva && <button className="texto" onClick={() => cambiarEstado(c.id, 'cancelada')}>Cancelar</button>}
+                      </div>
                     </td>
                   </tr>
                 )

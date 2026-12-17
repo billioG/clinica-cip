@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import Encabezado from '../components/Encabezado'
 import { supabase, Q, errorTexto } from '../lib/supabase'
 
 type Producto = { id: string; nombre: string; precio: number; existencia: number }
@@ -60,7 +61,7 @@ export default function Cobrar() {
 
   return (
     <>
-      <h1>Cobrar</h1>
+      <Encabezado titulo="Cobrar" ayuda="Elige la cita, agrega los medicamentos si los hay y registra si pagó en efectivo o con POS. El total lo calcula el sistema." />
       {error && <div className="alerta error">{error}</div>}
       {ok && <div className="alerta ok">{ok}</div>}
 

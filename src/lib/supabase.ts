@@ -23,3 +23,15 @@ export function errorTexto(e: unknown): string {
   if (typeof e === 'object' && 'message' in e) return String((e as { message: string }).message)
   return String(e)
 }
+
+/** Edad pediátrica legible: "8 meses", "2 años y 3 meses". */
+export function edadTexto(nacimiento: string | null | undefined): string {
+  if (!nacimiento) return ''
+  const n = new Date(nacimiento + 'T12:00:00'), h = new Date()
+  let meses = (h.getFullYear() - n.getFullYear()) * 12 + h.getMonth() - n.getMonth()
+  if (h.getDate() < n.getDate()) meses--
+  if (meses < 1) return `${Math.max(0, Math.floor((h.getTime() - n.getTime()) / 864e5))} días`
+  if (meses < 24) return `${meses} ${meses === 1 ? 'mes' : 'meses'}`
+  const a = Math.floor(meses / 12), m = meses % 12
+  return `${a} años${m ? ` y ${m} ${m === 1 ? 'mes' : 'meses'}` : ''}`
+}

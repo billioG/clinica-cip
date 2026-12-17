@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { supabase, errorTexto } from '../lib/supabase'
+import { supabase, errorTexto, edadTexto } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 
 type Nota = { peso_kg: string; talla_cm: string; diagnostico: string; indicaciones: string; proximo_control: string }
@@ -48,7 +48,7 @@ export default function Consulta() {
   return (
     <>
       <h1>Consulta: {info?.nombre}</h1>
-      {info?.fecha_nacimiento && <p className="muted">Nació el {info.fecha_nacimiento}. Motivo: {info.motivo ?? '—'}</p>}
+      {info?.fecha_nacimiento && <p className="ayuda"><strong>{edadTexto(info.fecha_nacimiento)}</strong> (nació el {info.fecha_nacimiento}) · Motivo: {info.motivo ?? '—'}</p>}
       {error && <div className="alerta error">{error}</div>}
       <div className="tarjeta">
         <div className="fila">

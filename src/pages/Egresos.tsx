@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase, Q, hoyGT, errorTexto } from '../lib/supabase'
+import Encabezado from '../components/Encabezado'
 import { useSesion } from '../lib/sesion'
 
 const CATEGORIAS = ['Compra de medicamentos', 'Salarios', 'Honorarios de especialistas', 'Alquiler', 'Luz, agua e internet', 'Insumos médicos', 'Limpieza', 'Mantenimiento', 'Publicidad', 'Impuestos', 'Otros']
@@ -41,7 +42,7 @@ export default function Egresos() {
 
   return (
     <>
-      <h1>Egresos</h1>
+      <Encabezado titulo="Gastos" ayuda="Registra cada salida de dinero. Si se pagó con efectivo de la caja, márcalo para que se descuente del corte del día." />
       <form className="tarjeta" onSubmit={guardar}>
         <h2>Registrar gasto</h2>
         {error && <div className="alerta error">{error}</div>}

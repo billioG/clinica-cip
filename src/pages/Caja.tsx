@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { supabase, Q, horaGT, errorTexto } from '../lib/supabase'
+import { useSesion } from '../lib/sesion'
+import Encabezado from '../components/Encabezado'
 
 type Cobro = { id: string; metodo: 'efectivo' | 'pos'; total: number; referencia_pos: string | null; cobrado_en: string; anulado: boolean; cobro_detalle: { descripcion: string; cantidad: number }[] }
 type Corte = { id: string; fecha: string; efectivo_contado: number | null; cerrado_en: string | null; observaciones: string | null }
 
 export default function Caja() {
+  const { perfil } = useSesion()
   const [corte, setCorte] = useState<Corte | null>(null)
   const [cobros, setCobros] = useState<Cobro[]>([])
   const [contado, setContado] = useState('')
@@ -36,13 +39,15 @@ export default function Caja() {
   }
 
   const dif = corte?.efectivo_contado != null ? Number(corte.efectivo_contado) - efectivo : null
+  // Conteo a ciegas: quien cobra no ve cuánto efectivo "debería" haber hasta cerrar el corte.
+  const verEsperado = !!corte?.cerrado_en || perfil?.rol === 'administrador'
 
   return (
     <>
-      <h1>Mi caja de hoy</h1>
+      <Encabezado titulo="Mi caja de hoy" ayuda="Todo lo que cobraste hoy. Al final del día cuentas el efectivo y cierras el corte; el sistema compara lo contado con lo cobrado." />
       {error && <div className="alerta error">{error}</div>}
       <div className="kpis">
-        <div className="kpi"><small>Efectivo que debe haber</small><strong>{Q(efectivo)}</strong></div>
+        <div className="kpi"><small>Efectivo que debe haber</small><strong>{verEsperado ? Q(efectivo) : '🔒'}</strong>{!verEsperado && <small className="muted">Se muestra al cerrar el corte</small>}</div>
         <div className="kpi"><small>Cobrado por POS</small><strong>{Q(pos)}</strong></div>
         <div className="kpi"><small>Cobros</small><strong>{validos.length}</strong></div>
         {dif !== null && <div className="kpi"><small>Diferencia de efectivo</small><strong className={dif < 0 ? 'diferencia-neg' : 'diferencia-ok'}>{Q(dif)}</strong></div>}
@@ -73,7 +78,7 @@ export default function Caja() {
               <td>{horaGT(c.cobrado_en)}</td>
               <td>{c.cobro_detalle.map((d) => `${d.cantidad > 1 ? d.cantidad + ' × ' : ''}${d.descripcion}`).join(', ')}</td>
               <td>{c.metodo === 'pos' ? `POS ${c.referencia_pos ?? ''}` : 'Efectivo'}</td>
-              <td className="num">{Q(c.total)}</td>
+              <td className="num">{verEsperado || c.metodo === 'pos' ? Q(c.total) : '•••'}</td>
             </tr>
           ))}</tbody>
         </table>

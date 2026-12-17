@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Encabezado from '../components/Encabezado'
 import { supabase, Q, horaGT, errorTexto, type Perfil, type Rol } from '../lib/supabase'
 
 type Pestana = 'cuadre' | 'cobros' | 'banco' | 'medicos' | 'usuarios'
@@ -8,7 +9,7 @@ export default function Admin() {
   const tabs: [Pestana, string][] = [['cuadre', 'Cuadre de caja'], ['cobros', 'Cobros'], ['banco', 'Banco (POS)'], ['medicos', 'Médicos y tarifas'], ['usuarios', 'Usuarios']]
   return (
     <>
-      <h1>Administración</h1>
+      <Encabezado titulo="Control y ajustes" ayuda="Revisa el cuadre de caja de cada persona, los cobros, la conciliación con el banco, los médicos y los usuarios." />
       <div className="fila" style={{ marginBottom: '1rem' }}>
         {tabs.map(([k, t]) => <button key={k} className={p === k ? '' : 'secundario'} style={{ flex: '0 0 auto' }} onClick={() => setP(k)}>{t}</button>)}
       </div>

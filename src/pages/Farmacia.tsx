@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, Q, hoyGT, errorTexto } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
+import Encabezado from '../components/Encabezado'
 import { alertasInventario, type AlertaInv } from '../lib/sugerencias'
 
 type Fila = AlertaInv & { categoria: string | null }
@@ -35,7 +36,7 @@ export default function Farmacia() {
 
   return (
     <>
-      <h1>Farmacia</h1>
+      <Encabezado titulo="Farmacia" ayuda="Existencias, medicamentos por vencer o por agotarse y registro de compras. Las ventas se descuentan solas al cobrar." />
       <div className="kpis">
         <div className="kpi"><small>Productos</small><strong>{filas.length}</strong></div>
         <div className="kpi"><small>Vencidos con existencia</small><strong className={al.vencidos.length ? 'diferencia-neg' : ''}>{al.vencidos.length}</strong></div>

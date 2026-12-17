@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, errorTexto, hoyGT } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
+import Encabezado from '../components/Encabezado'
 import { leerArchivo, exportarExcel, exportarCSV, plantillaCSV, descargar, type PacienteArchivo, type ResultadoLectura } from '../lib/pacientesArchivo'
 
 export type Paciente = PacienteArchivo & { id: string; expediente: number; activo: boolean }
@@ -60,13 +61,12 @@ export default function Pacientes() {
 
   return (
     <>
-      <div className="fila" style={{ marginBottom: '1rem' }}>
-        <h1 style={{ margin: 0 }}>Pacientes</h1>
-        <button style={{ flex: '0 0 auto' }} onClick={() => { setNuevo(!nuevo); setImportar(false) }}>{nuevo ? 'Cerrar' : '+ Nuevo paciente'}</button>
+      <Encabezado titulo="Pacientes" ayuda="Registro de pacientes y su expediente. Busca por nombre, encargado o número de expediente.">
+        <button onClick={() => { setNuevo(!nuevo); setImportar(false) }}>{nuevo ? 'Cerrar' : '+ Nuevo paciente'}</button>
         {puedeImportar && <button className="secundario" style={{ flex: '0 0 auto' }} onClick={() => { setImportar(!importar); setNuevo(false) }}>Importar</button>}
         <button className="secundario" style={{ flex: '0 0 auto' }} onClick={() => exportar('xlsx')}>Exportar Excel</button>
         <button className="secundario" style={{ flex: '0 0 auto' }} onClick={() => exportar('csv')}>Exportar CSV</button>
-      </div>
+      </Encabezado>
       {error && <div className="alerta error">{error}</div>}
       {msg && <div className="alerta ok">{msg}</div>}
       {nuevo && <FormPaciente alGuardar={() => { setNuevo(false); setMsg('Paciente registrado.'); cargar() }} />}

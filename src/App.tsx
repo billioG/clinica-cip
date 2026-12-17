@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useState, type ComponentType } from 'react'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Home, CalendarDays, Users, MessageCircle, CircleDollarSign, Wallet, Receipt, Pill, BarChart3, Settings, Menu, X, LogOut } from 'lucide-react'
 import { useSesion } from './lib/sesion'
 import { supabase, type Rol } from './lib/supabase'
 import Login from './pages/Login'
+import Hoy from './pages/Hoy'
 import Agenda from './pages/Agenda'
 import Cobrar from './pages/Cobrar'
 import Farmacia from './pages/Farmacia'
@@ -12,26 +14,43 @@ import Consulta from './pages/Consulta'
 import Pacientes from './pages/Pacientes'
 import Dashboard from './pages/Dashboard'
 import Egresos from './pages/Egresos'
-import { alertasInventario, type AlertaInv } from './lib/sugerencias'
 import FichaPaciente from './pages/FichaPaciente'
 import WhatsApp from './pages/WhatsApp'
+import { alertasInventario, type AlertaInv } from './lib/sugerencias'
 
-const menu: { to: string; texto: string; roles: Rol[] }[] = [
-  { to: '/dashboard', texto: 'Dashboard', roles: ['administrador'] },
-  { to: '/agenda', texto: 'Agenda', roles: ['doctora', 'recepcion', 'administrador'] },
-  { to: '/pacientes', texto: 'Pacientes', roles: ['doctora', 'recepcion', 'administrador'] },
-  { to: '/whatsapp', texto: 'WhatsApp', roles: ['recepcion', 'administrador'] },
-  { to: '/cobrar', texto: 'Cobrar', roles: ['recepcion', 'administrador'] },
-  { to: '/farmacia', texto: 'Farmacia', roles: ['doctora', 'recepcion', 'administrador'] },
-  { to: '/caja', texto: 'Mi caja', roles: ['recepcion', 'administrador'] },
-  { to: '/egresos', texto: 'Egresos', roles: ['recepcion', 'administrador'] },
-  { to: '/admin', texto: 'Administración', roles: ['administrador'] },
+type Item = { to: string; texto: string; icono: ComponentType<{ size?: number }>; roles: Rol[] }
+const TODOS: Rol[] = ['doctora', 'recepcion', 'administrador']
+const CAJA: Rol[] = ['recepcion', 'administrador']
+const grupos: { titulo: string; items: Item[] }[] = [
+  { titulo: 'Día a día', items: [
+    { to: '/hoy', texto: 'Inicio', icono: Home, roles: TODOS },
+    { to: '/agenda', texto: 'Agenda', icono: CalendarDays, roles: TODOS },
+    { to: '/pacientes', texto: 'Pacientes', icono: Users, roles: TODOS },
+    { to: '/whatsapp', texto: 'WhatsApp', icono: MessageCircle, roles: CAJA },
+  ] },
+  { titulo: 'Dinero', items: [
+    { to: '/cobrar', texto: 'Cobrar', icono: CircleDollarSign, roles: CAJA },
+    { to: '/caja', texto: 'Mi caja', icono: Wallet, roles: CAJA },
+    { to: '/egresos', texto: 'Gastos', icono: Receipt, roles: CAJA },
+  ] },
+  { titulo: 'Farmacia', items: [
+    { to: '/farmacia', texto: 'Inventario', icono: Pill, roles: TODOS },
+  ] },
+  { titulo: 'Administración', items: [
+    { to: '/dashboard', texto: 'Reportes', icono: BarChart3, roles: ['administrador'] },
+    { to: '/admin', texto: 'Control y ajustes', icono: Settings, roles: ['administrador'] },
+  ] },
 ]
+const NOMBRE_ROL: Record<Rol, string> = { doctora: 'Doctora', recepcion: 'Recepción', administrador: 'Administrador' }
 
 export default function App() {
   const { session, perfil, cargando } = useSesion()
   const [alertasFarmacia, setAlertasFarmacia] = useState(0)
   const [pendientesWa, setPendientesWa] = useState(0)
+  const [abierto, setAbierto] = useState(false)
+  const ubicacion = useLocation()
+  useEffect(() => setAbierto(false), [ubicacion.pathname])
+
   useEffect(() => {
     if (!perfil?.activo || perfil.rol === 'doctora') return
     const contar = () => supabase.from('wa_conversaciones').select('id', { count: 'exact', head: true }).or('requiere_atencion.eq.true,no_leidos.gt.0')
@@ -47,6 +66,7 @@ export default function App() {
       setAlertasFarmacia(a.vencidos.length + a.porVencer.filter((p) => p.vence_en! <= new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)).length + a.agotandose.length)
     })
   }, [perfil?.id])
+
   if (cargando) return <div className="login">Cargando…</div>
   if (!session) return <Login />
   if (!perfil || !perfil.activo)
@@ -58,23 +78,56 @@ export default function App() {
       </div></div>
     )
 
-  const visibles = menu.filter((m) => m.roles.includes(perfil.rol))
+  const globos: Record<string, { n: number; t: string }> = {
+    '/farmacia': { n: alertasFarmacia, t: 'Productos vencidos, por vencer en 30 días o por agotarse' },
+    '/whatsapp': { n: pendientesWa, t: 'Conversaciones por atender' },
+  }
+
   return (
     <div className="layout">
-      <nav className="menu">
+      <header className="barra-movil">
+        <button className="icono-boton" aria-label="Abrir menú" onClick={() => setAbierto(true)}><Menu /></button>
         <img src="/logo.png" alt="Centro Integral Pediátrico" />
-        {visibles.map((m) => <NavLink key={m.to} to={m.to}>{m.texto}{m.to === '/farmacia' && alertasFarmacia > 0 && <span className="globo" title="Productos vencidos, por vencer en 30 días o por agotarse">{alertasFarmacia}</span>}{m.to === '/whatsapp' && pendientesWa > 0 && <span className="globo" title="Conversaciones por atender">{pendientesWa}</span>}</NavLink>)}
+        <span style={{ width: 40 }} />
+      </header>
+      {abierto && <div className="velo" onClick={() => setAbierto(false)} />}
+      <nav className={`menu ${abierto ? 'abierto' : ''}`}>
+        <button className="icono-boton cerrar-menu" aria-label="Cerrar menú" onClick={() => setAbierto(false)}><X /></button>
+        <img src="/logo.png" alt="Centro Integral Pediátrico" />
+        {grupos.map((g) => {
+          const items = g.items.filter((m) => m.roles.includes(perfil.rol))
+          if (!items.length) return null
+          return (
+            <div key={g.titulo} className="menu-grupo">
+              <div className="menu-titulo">{g.titulo}</div>
+              {items.map((m) => {
+                const I = m.icono
+                const globo = globos[m.to]
+                return (
+                  <NavLink key={m.to} to={m.to}>
+                    <I size={19} /><span>{m.texto}</span>
+                    {globo && globo.n > 0 && <span className="globo" title={globo.t}>{globo.n}</span>}
+                  </NavLink>
+                )
+              })}
+            </div>
+          )
+        })}
         <div className="usuario">
-          <div><strong>{perfil.nombre}</strong></div>
-          <div className="muted">{perfil.rol}</div>
-          <a href="#" onClick={(e) => { e.preventDefault(); supabase.auth.signOut() }}>Salir</a>
+          <div className="avatar">{perfil.nombre.slice(0, 1).toUpperCase()}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <strong className="recortar">{perfil.nombre}</strong>
+            <div className="muted">{NOMBRE_ROL[perfil.rol]}</div>
+          </div>
+          <button className="icono-boton" title="Salir" aria-label="Salir" onClick={() => supabase.auth.signOut()}><LogOut size={18} /></button>
         </div>
       </nav>
       <main className="contenido">
         <Routes>
+          <Route path="/hoy" element={<Hoy />} />
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/consulta/:citaId" element={<Consulta />} />
- <Route path="/pacientes" element={<Pacientes />} />
+          <Route path="/pacientes" element={<Pacientes />} />
           <Route path="/pacientes/:id" element={<FichaPaciente />} />
           <Route path="/whatsapp" element={<WhatsApp />} />
           <Route path="/cobrar" element={<Cobrar />} />
@@ -83,7 +136,7 @@ export default function App() {
           <Route path="/egresos" element={<Egresos />} />
           {perfil.rol === 'administrador' && <Route path="/admin" element={<Admin />} />}
           {perfil.rol === 'administrador' && <Route path="/dashboard" element={<Dashboard />} />}
-          <Route path="*" element={<Navigate to={perfil.rol === 'administrador' ? '/dashboard' : '/agenda'} replace />} />
+          <Route path="*" element={<Navigate to="/hoy" replace />} />
         </Routes>
       </main>
     </div>

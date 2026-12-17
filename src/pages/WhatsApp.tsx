@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, errorTexto } from '../lib/supabase'
+import Encabezado from '../components/Encabezado'
 import { useSesion } from '../lib/sesion'
 
 type Conv = {
@@ -43,7 +44,7 @@ export default function WhatsApp() {
   const [tab, setTab] = useState<'bandeja' | 'config'>('bandeja')
   return (
     <>
-      <h1>WhatsApp</h1>
+      <Encabezado titulo="WhatsApp" ayuda="Mensajes de los pacientes. El asistente confirma o cancela citas; lo demás llega aquí para que recepción responda." />
       {esAdmin && (
         <div className="filtros">
           <button className={tab === 'bandeja' ? '' : 'secundario'} onClick={() => setTab('bandeja')}>Bandeja</button>
