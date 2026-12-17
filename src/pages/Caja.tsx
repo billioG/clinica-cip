@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'react'
+import { supabase, Q, horaGT, errorTexto } from '../lib/supabase'
+
+type Cobro = { id: string; metodo: 'efectivo' | 'pos'; total: number; referencia_pos: string | null; cobrado_en: string; anulado: boolean; cobro_detalle: { descripcion: string; cantidad: number }[] }
+type Corte = { id: string; fecha: string; efectivo_contado: number | null; cerrado_en: string | null; observaciones: string | null }
+
+export default function Caja() {
+  const [corte, setCorte] = useState<Corte | null>(null)
+  const [cobros, setCobros] = useState<Cobro[]>([])
+  const [contado, setContado] = useState('')
+  const [obs, setObs] = useState('')
+  const [error, setError] = useState('')
+
+  async function cargar() {
+    const { data: id, error } = await supabase.rpc('corte_abierto')
+    if (error) return setError(errorTexto(error))
+    const { data: c } = await supabase.from('cortes_caja').select('*').eq('id', id).single()
+    setCorte(c as Corte)
+    const { data } = await supabase.from('cobros')
+      .select('id, metodo, total, referencia_pos, cobrado_en, anulado, cobro_detalle(descripcion, cantidad)')
+      .eq('corte_id', id).order('cobrado_en')
+    setCobros((data ?? []) as Cobro[])
+  }
+  useEffect(() => { cargar() }, [])
+
+  const validos = cobros.filter((c) => !c.anulado)
+  const efectivo = validos.filter((c) => c.metodo === 'efectivo').reduce((s, c) => s + Number(c.total), 0)
+  const pos = validos.filter((c) => c.metodo === 'pos').reduce((s, c) => s + Number(c.total), 0)
+
+  async function cerrar() {
+    setError('')
+    if (contado === '') return setError('Escribe cuánto efectivo contaste')
+    const { error } = await supabase.rpc('cerrar_corte', { p_efectivo_contado: Number(contado), p_observaciones: obs || null })
+    if (error) return setError(errorTexto(error))
+    cargar()
+  }
+
+  const dif = corte?.efectivo_contado != null ? Number(corte.efectivo_contado) - efectivo : null
+
+  return (
+    <>
+      <h1>Mi caja de hoy</h1>
+      {error && <div className="alerta error">{error}</div>}
+      <div className="kpis">
+        <div className="kpi"><small>Efectivo que debe haber</small><strong>{Q(efectivo)}</strong></div>
+        <div className="kpi"><small>Cobrado por POS</small><strong>{Q(pos)}</strong></div>
+        <div className="kpi"><small>Cobros</small><strong>{validos.length}</strong></div>
+        {dif !== null && <div className="kpi"><small>Diferencia de efectivo</small><strong className={dif < 0 ? 'diferencia-neg' : 'diferencia-ok'}>{Q(dif)}</strong></div>}
+      </div>
+
+      <div className="tarjeta">
+        {corte?.cerrado_en ? (
+          <p><strong>Corte cerrado.</strong> Contaste {Q(corte.efectivo_contado)}. {corte.observaciones}</p>
+        ) : (
+          <>
+            <h2>Cerrar el día</h2>
+            <p className="muted">Cuenta el efectivo de la caja sin ver el total esperado y escríbelo aquí. Después de cerrar ya no se pueden registrar cobros hoy con tu usuario.</p>
+            <div className="fila">
+              <label>Efectivo contado (Q)<input type="number" step="0.01" value={contado} onChange={(e) => setContado(e.target.value)} /></label>
+              <label>Observaciones<input value={obs} onChange={(e) => setObs(e.target.value)} /></label>
+              <button style={{ flex: '0 0 auto' }} onClick={cerrar}>Cerrar corte</button>
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="tarjeta">
+        <h2>Cobros del día</h2>
+        <table>
+          <thead><tr><th>Hora</th><th>Detalle</th><th>Forma</th><th className="num">Total</th></tr></thead>
+          <tbody>{cobros.map((c) => (
+            <tr key={c.id} style={c.anulado ? { textDecoration: 'line-through', opacity: .5 } : {}}>
+              <td>{horaGT(c.cobrado_en)}</td>
+              <td>{c.cobro_detalle.map((d) => `${d.cantidad > 1 ? d.cantidad + ' × ' : ''}${d.descripcion}`).join(', ')}</td>
+              <td>{c.metodo === 'pos' ? `POS ${c.referencia_pos ?? ''}` : 'Efectivo'}</td>
+              <td className="num">{Q(c.total)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </>
+  )
+}

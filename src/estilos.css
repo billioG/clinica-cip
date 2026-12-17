@@ -1,0 +1,69 @@
+:root {
+  --turquesa: #00bbb4;
+  --turquesa-claro: #e0f7f6;
+  --morado: #8f4899;
+  --morado-claro: #f3e9f5;
+  --gris: #4d4b4c;
+  --gris-claro: #f5f5f6;
+  --borde: #e3e3e6;
+  --rojo: #c0392b;
+  --verde: #1e8e5a;
+  font-family: 'Nunito', system-ui, sans-serif;
+  color: var(--gris);
+  background: var(--gris-claro);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3 { color: var(--morado); font-weight: 800; margin: 0 0 .75rem; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1rem; }
+a { color: var(--morado); }
+
+.layout { display: flex; min-height: 100vh; }
+.menu { width: 230px; background: #fff; border-right: 1px solid var(--borde); padding: 1rem; display: flex; flex-direction: column; gap: .25rem; }
+.menu img { width: 150px; margin: 0 auto 1rem; display: block; }
+.menu a { padding: .6rem .8rem; border-radius: 10px; text-decoration: none; color: var(--gris); font-weight: 700; }
+.menu a.active { background: var(--turquesa-claro); color: #00807b; }
+.menu .usuario { margin-top: auto; font-size: .85rem; border-top: 1px solid var(--borde); padding-top: .75rem; }
+.contenido { flex: 1; padding: 1.5rem; max-width: 1100px; }
+
+@media (max-width: 760px) {
+  .layout { flex-direction: column; }
+  .menu { width: 100%; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borde); padding: .5rem; align-items: center; }
+  .menu img { width: 40px; margin: 0 .5rem 0 0; }
+  .menu a { white-space: nowrap; }
+  .menu .usuario { margin: 0 0 0 auto; border: 0; padding: 0 .5rem; white-space: nowrap; }
+  .contenido { padding: 1rem; }
+}
+
+.tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
+.fila { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+.fila > * { flex: 1 1 180px; }
+label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; font-weight: 700; }
+input, select, textarea { font: inherit; padding: .55rem .7rem; border: 1px solid var(--borde); border-radius: 10px; background: #fff; color: var(--gris); }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--turquesa); border-color: transparent; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: .6rem 1rem; cursor: pointer; background: var(--turquesa); color: #fff; }
+button.secundario { background: var(--morado-claro); color: var(--morado); }
+button.peligro { background: #fbe9e7; color: var(--rojo); }
+button:disabled { opacity: .5; cursor: default; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th { text-align: left; color: var(--morado); font-weight: 800; border-bottom: 2px solid var(--morado-claro); padding: .5rem; }
+td { border-bottom: 1px solid var(--borde); padding: .5rem; vertical-align: middle; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.etiqueta { display: inline-block; padding: .15rem .55rem; border-radius: 99px; font-size: .78rem; font-weight: 800; }
+.e-agendada { background: var(--gris-claro); }
+.e-confirmada { background: var(--turquesa-claro); color: #00807b; }
+.e-atendida { background: var(--morado-claro); color: var(--morado); }
+.e-cancelada, .e-no_asistio { background: #fbe9e7; color: var(--rojo); }
+.alerta { padding: .7rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-weight: 700; }
+.alerta.error { background: #fbe9e7; color: var(--rojo); }
+.alerta.ok { background: #e3f6ec; color: var(--verde); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.kpi { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: .9rem; }
+.kpi small { display: block; font-weight: 700; }
+.kpi strong { font-size: 1.4rem; color: var(--morado); }
+.diferencia-neg { color: var(--rojo); font-weight: 800; }
+.diferencia-ok { color: var(--verde); font-weight: 800; }
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.login .tarjeta { width: 100%; max-width: 380px; }
+.login img { width: 200px; display: block; margin: 0 auto 1.25rem; }
+.muted { color: #8a8889; font-size: .85rem; }
