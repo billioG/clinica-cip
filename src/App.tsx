@@ -8,9 +8,12 @@ import Farmacia from './pages/Farmacia'
 import Caja from './pages/Caja'
 import Admin from './pages/Admin'
 import Consulta from './pages/Consulta'
+import Pacientes from './pages/Pacientes'
+import FichaPaciente from './pages/FichaPaciente'
 
 const menu: { to: string; texto: string; roles: Rol[] }[] = [
   { to: '/agenda', texto: 'Agenda', roles: ['doctora', 'recepcion', 'administrador'] },
+  { to: '/pacientes', texto: 'Pacientes', roles: ['doctora', 'recepcion', 'administrador'] },
   { to: '/cobrar', texto: 'Cobrar', roles: ['recepcion', 'administrador'] },
   { to: '/farmacia', texto: 'Farmacia', roles: ['doctora', 'recepcion', 'administrador'] },
   { to: '/caja', texto: 'Mi caja', roles: ['recepcion', 'administrador'] },
@@ -46,6 +49,8 @@ export default function App() {
         <Routes>
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/consulta/:citaId" element={<Consulta />} />
+ <Route path="/pacientes" element={<Pacientes />} />
+          <Route path="/pacientes/:id" element={<FichaPaciente />} />
           <Route path="/cobrar" element={<Cobrar />} />
           <Route path="/farmacia" element={<Farmacia />} />
           <Route path="/caja" element={<Caja />} />

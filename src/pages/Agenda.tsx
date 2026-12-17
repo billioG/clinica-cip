@@ -6,7 +6,7 @@ import { useSesion } from '../lib/sesion'
 type Medico = { id: string; nombre: string; especialidad: string; tarifa_consulta: number }
 type Paciente = { id: string; nombre: string; encargado_telefono: string | null }
 type Cita = {
-  id: string; inicia_en: string; estado: string; monto: number; motivo: string | null
+  id: string; paciente_id: string; inicia_en: string; estado: string; monto: number; motivo: string | null
   pacientes: { nombre: string; encargado_telefono: string | null } | null
   medicos: { nombre: string } | null
   cobros: { id: string; anulado: boolean }[]
@@ -28,7 +28,7 @@ export default function Agenda() {
     const desde = new Date(`${fecha}T00:00:00-06:00`).toISOString()
     const hasta = new Date(`${fecha}T23:59:59-06:00`).toISOString()
     const { data, error } = await supabase.from('citas')
-      .select('id, inicia_en, estado, monto, motivo, pacientes(nombre, encargado_telefono), medicos(nombre), cobros(id, anulado)')
+      .select('id, paciente_id, inicia_en, estado, monto, motivo, pacientes(nombre, encargado_telefono), medicos(nombre), cobros(id, anulado)')
       .gte('inicia_en', desde).lte('inicia_en', hasta).order('inicia_en')
     if (error) setError(errorTexto(error)); else setCitas(data as unknown as Cita[])
   }
@@ -68,7 +68,7 @@ export default function Agenda() {
                 return (
                   <tr key={c.id}>
                     <td>{horaGT(c.inicia_en)}</td>
-                    <td>{c.pacientes?.nombre}<div className="muted">{c.motivo}</div></td>
+                    <td><Link to={`/pacientes/${c.paciente_id}`}>{c.pacientes?.nombre}</Link><div className="muted">{c.motivo}</div></td>
                     <td>{c.medicos?.nombre}</td>
                     <td><span className={`etiqueta e-${c.estado}`}>{estados[c.estado]}</span>{cobrada && <span className="etiqueta e-confirmada" style={{ marginLeft: 4 }}>Cobrada</span>}</td>
                     <td className="num">{Q(c.monto)}</td>
