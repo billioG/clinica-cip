@@ -25,6 +25,7 @@ export default function Egresos() {
   async function guardar(e: React.FormEvent) {
     e.preventDefault(); setError('')
     if (!(Number(f.monto) > 0)) return setError('Escribe el monto')
+    if (f.sale_de_caja && !esAdmin && f.fecha !== hoyGT()) return setError('Un gasto pagado con efectivo de la caja solo se puede registrar con la fecha de hoy')
     const { error } = await supabase.from('egresos').insert({ ...f, monto: Number(f.monto), descripcion: f.descripcion || null, proveedor: f.proveedor || null, registrado_por: perfil?.id })
     if (error) return setError(errorTexto(error))
     setF({ ...f, descripcion: '', proveedor: '', monto: '' }); cargar()
