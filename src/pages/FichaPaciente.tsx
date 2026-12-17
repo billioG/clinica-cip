@@ -5,6 +5,7 @@ import { useSesion } from '../lib/sesion'
 import { FormPaciente, edad, type Paciente } from './Pacientes'
 import CurvaCrecimiento from '../components/CurvaCrecimiento'
 import Vacunas from '../components/Vacunas'
+import Archivos from '../components/Archivos'
 
 type CitaH = { id: string; inicia_en: string; estado: string; monto: number; motivo: string | null; medicos: { nombre: string } | null; consultas: { peso_kg: number | null; talla_cm: number | null; diagnostico: string | null }[] | null }
 
@@ -59,6 +60,10 @@ export default function FichaPaciente() {
       <div className="tarjeta">
         <h2>Vacunas</h2>
         <Vacunas pacienteId={p.id} nacimiento={p.fecha_nacimiento} />
+      </div>
+      <div className="tarjeta">
+        <h2>Laboratorios y documentos</h2>
+        <Archivos pacienteId={p.id} />
       </div>
       <div className="tarjeta">
         <h2>Historial</h2>
