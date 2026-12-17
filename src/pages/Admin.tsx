@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import Encabezado from '../components/Encabezado'
 import Alertas from '../components/Alertas'
+import Liquidacion from '../components/Liquidacion'
 import { supabase, Q, horaGT, errorTexto, type Perfil, type Rol } from '../lib/supabase'
 
-type Pestana = 'alertas' | 'cuadre' | 'cobros' | 'banco' | 'medicos' | 'usuarios'
+type Pestana = 'alertas' | 'especialistas' | 'cuadre' | 'cobros' | 'banco' | 'medicos' | 'usuarios'
 
 export default function Admin() {
   const [p, setP] = useState<Pestana>('alertas')
-  const tabs: [Pestana, string][] = [['alertas', 'Alertas'], ['cuadre', 'Cuadre de caja'], ['cobros', 'Cobros'], ['banco', 'Banco (POS)'], ['medicos', 'Médicos y tarifas'], ['usuarios', 'Usuarios']]
+  const tabs: [Pestana, string][] = [['alertas', 'Alertas'], ['cuadre', 'Cuadre de caja'], ['cobros', 'Cobros'], ['banco', 'Banco (POS)'], ['especialistas', 'Pago a especialistas'], ['medicos', 'Médicos y tarifas'], ['usuarios', 'Usuarios']]
   return (
     <>
       <Encabezado titulo="Control y ajustes" ayuda="Alertas de faltantes y anulaciones, cuadre de caja de cada persona, los cobros, la conciliación con el banco, los médicos y los usuarios." />
@@ -16,6 +17,7 @@ export default function Admin() {
       </div>
       {p === 'alertas' && <Alertas />}
       {p === 'cuadre' && <Cuadre />}
+      {p === 'especialistas' && <Liquidacion />}
       {p === 'cobros' && <Cobros />}
       {p === 'banco' && <Banco />}
       {p === 'medicos' && <Medicos />}
@@ -158,7 +160,7 @@ function Banco() {
   )
 }
 
-type Medico = { id?: string; nombre: string; especialidad: string; tarifa_consulta: number; es_externo: boolean; activo: boolean }
+type Medico = { id?: string; nombre: string; especialidad: string; tarifa_consulta: number; es_externo: boolean; activo: boolean; acuerdo_tipo?: 'porcentaje' | 'fijo'; acuerdo_valor?: number }
 
 function Medicos() {
   const [lista, setLista] = useState<Medico[]>([])
@@ -177,7 +179,7 @@ function Medicos() {
     <div className="tarjeta">
       {error && <div className="alerta error">{error}</div>}
       <table>
-        <thead><tr><th>Nombre</th><th>Especialidad</th><th className="num">Tarifa</th><th>Visitante</th><th>Activo</th><th></th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Especialidad</th><th className="num">Tarifa</th><th>Visitante</th><th>Acuerdo: parte de la clínica</th><th>Activo</th><th></th></tr></thead>
         <tbody>
           {lista.map((m, i) => (
             <tr key={m.id}>
@@ -185,6 +187,13 @@ function Medicos() {
               <td><input value={m.especialidad} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, especialidad: e.target.value } : x))} /></td>
               <td><input type="number" value={m.tarifa_consulta} style={{ width: 100 }} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, tarifa_consulta: Number(e.target.value) } : x))} /></td>
               <td><input type="checkbox" checked={m.es_externo} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, es_externo: e.target.checked } : x))} /></td>
+              <td>{m.es_externo ? (
+                <span style={{ display: 'flex', gap: '.3rem' }}>
+                  <input type="number" min={0} value={m.acuerdo_valor ?? 0} style={{ width: 80 }} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, acuerdo_valor: Number(e.target.value) } : x))} />
+                  <select value={m.acuerdo_tipo ?? 'porcentaje'} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, acuerdo_tipo: e.target.value as 'porcentaje' | 'fijo' } : x))}>
+                    <option value="porcentaje">% del cobro</option><option value="fijo">Q por consulta</option>
+                  </select>
+                </span>) : <span className="muted">—</span>}</td>
               <td><input type="checkbox" checked={m.activo} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, activo: e.target.checked } : x))} /></td>
               <td><button className="secundario" onClick={() => guardar(m)}>Guardar</button></td>
             </tr>
@@ -194,6 +203,7 @@ function Medicos() {
             <td><input value={nuevo.especialidad} onChange={(e) => setNuevo({ ...nuevo, especialidad: e.target.value })} /></td>
             <td><input type="number" value={nuevo.tarifa_consulta} style={{ width: 100 }} onChange={(e) => setNuevo({ ...nuevo, tarifa_consulta: Number(e.target.value) })} /></td>
             <td><input type="checkbox" checked={nuevo.es_externo} onChange={(e) => setNuevo({ ...nuevo, es_externo: e.target.checked })} /></td>
+            <td></td>
             <td></td>
             <td><button disabled={!nuevo.nombre.trim()} onClick={() => guardar(nuevo)}>Agregar</button></td>
           </tr>
