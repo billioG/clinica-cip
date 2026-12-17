@@ -38,21 +38,14 @@ a { color: var(--morado); }
   .layout { flex-direction: column; }
   .barra-movil { display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid var(--borde); padding: .4rem .75rem; position: sticky; top: 0; z-index: 20; }
   .barra-movil img { height: 44px; }
-  .menu { position: fixed; left: 0; top: 0; z-index: 40; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 0 0 30px rgba(0,0,0,.15); }
+  .menu { position: fixed; left: 0; top: 0; bottom: 0; height: 100dvh; width: min(300px, 86vw); flex-direction: column; z-index: 40; transform: translateX(-105%); padding-top: 3rem; transition: transform .2s ease; box-shadow: 0 0 30px rgba(0,0,0,.15); }
   .menu.abierto { transform: none; }
+  .menu a { padding: .75rem .9rem; font-size: 1.02rem; }
+  .menu > img { width: 120px; }
   .cerrar-menu { display: grid; position: absolute; right: .5rem; top: .5rem; }
   .velo { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 30; }
   .contenido { padding: 1rem; }
   table { display: block; overflow-x: auto; }
-}
-
-@media (max-width: 760px) {
-  .layout { flex-direction: column; }
-  .menu { width: 100%; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borde); padding: .5rem; align-items: center; }
-  .menu img { width: 40px; margin: 0 .5rem 0 0; }
-  .menu a { white-space: nowrap; }
-  .menu .usuario { margin: 0 0 0 auto; border: 0; padding: 0 .5rem; white-space: nowrap; }
-  .contenido { padding: 1rem; }
 }
 
 .tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
