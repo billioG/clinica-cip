@@ -13,6 +13,7 @@ export type AlertaInv = { id: string; nombre: string; precio: number; existencia
 export type Sugerencia = { nivel: 'critico' | 'aviso' | 'info'; icono: string; titulo: string; detalle: string }
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+const pl = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const diasHasta = (f: string) => Math.round((new Date(f + 'T12:00:00').getTime() - Date.now()) / 864e5)
 
 export function alertasInventario(inv: AlertaInv[]) {
@@ -32,12 +33,12 @@ export function generarSugerencias(r: Resumen | null, inv: AlertaInv[]): Sugeren
 
   if (a.vencidos.length) {
     const valor = a.vencidos.reduce((t, p) => t + p.precio * p.existencia, 0)
-    s.push({ nivel: 'critico', icono: '⛔', titulo: `${a.vencidos.length} productos vencidos con existencias`,
+    s.push({ nivel: 'critico', icono: '⛔', titulo: `${pl(a.vencidos.length, 'producto vencido', 'productos vencidos')} con existencias`,
       detalle: `Suman ${Q(valor)} a precio de venta. Retíralos del estante y dales de baja en Farmacia para que el inventario cuadre. Los más grandes: ${a.vencidos.sort((x, y) => y.existencia - x.existencia).slice(0, 3).map((p) => `${p.nombre} (${p.existencia})`).join(', ')}.` })
   }
   const pronto = a.porVencer.filter((p) => diasHasta(p.vence_en!) <= 30)
   if (pronto.length) {
-    s.push({ nivel: 'aviso', icono: '⏳', titulo: `${pronto.length} productos vencen en los próximos 30 días`,
+    s.push({ nivel: 'aviso', icono: '⏳', titulo: `${pl(pronto.length, 'producto vence', 'productos vencen')} en los próximos 30 días`,
       detalle: `Ofrécelos primero o pide cambio al proveedor: ${pronto.slice(0, 4).map((p) => `${p.nombre} (${p.existencia} u., vence ${p.vence_en!.slice(0, 7)})`).join(', ')}.` })
   }
   for (const p of a.porVencer.filter((p) => diasHasta(p.vence_en!) > 0 && p.vendidas_30 > 0).slice(0, 3)) {
@@ -49,7 +50,7 @@ export function generarSugerencias(r: Resumen | null, inv: AlertaInv[]): Sugeren
     }
   }
   if (a.agotandose.length) {
-    s.push({ nivel: 'aviso', icono: '📦', titulo: `Reabastece ${a.agotandose.length} productos que se acaban en menos de 2 semanas`,
+    s.push({ nivel: 'aviso', icono: '📦', titulo: `Reabastece ${pl(a.agotandose.length, 'producto que se acaba', 'productos que se acaban')} en menos de 2 semanas`,
       detalle: a.agotandose.slice(0, 5).map((p) => `${p.nombre}: quedan ${p.existencia}, se venden ~${p.vendidas_30}/mes`).join(' · ') })
   }
   if (a.sinMovimiento.length > 20) {
