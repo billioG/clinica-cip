@@ -11,7 +11,7 @@ type Conv = {
 }
 type Msg = { id: string; direccion: 'entrante' | 'saliente'; autor: string; tipo: string; cuerpo: string | null; estado: string; error: string | null; creado_en: string }
 type Config = {
-  envios_activos: boolean; modo_prueba: boolean; numero_prueba: string | null; agente_activo: boolean
+  envios_activos: boolean; modo_prueba: boolean; numero_prueba: string | null; numero_admin: string | null; umbral_faltante: number; plantilla_alerta: string; agente_activo: boolean
   hora_recordatorio: number; seguimiento_activo: boolean; seguimiento_dias: number
   plantilla_recordatorio: string; plantilla_seguimiento: string; idioma_plantillas: string; info_clinica: string
 }
@@ -197,7 +197,7 @@ function Configuracion() {
   async function guardar() {
     setMsg({})
     if (cfg!.envios_activos && !cfg!.modo_prueba && !window.confirm('Los mensajes se enviarán a TODOS los pacientes con teléfono. ¿Continuar?')) return
-    const { error } = await supabase.from('wa_config').update({ ...cfg, numero_prueba: cfg!.numero_prueba || null, actualizado_en: new Date().toISOString() }).eq('id', true)
+    const { error } = await supabase.from('wa_config').update({ ...cfg, numero_prueba: cfg!.numero_prueba || null, numero_admin: cfg!.numero_admin || null, actualizado_en: new Date().toISOString() }).eq('id', true)
     setMsg(error ? { error: errorTexto(error) } : { ok: 'Configuración guardada' })
   }
   async function simular(e: React.FormEvent) {
@@ -228,6 +228,9 @@ function Configuracion() {
           <Interruptor v={cfg.envios_activos} on={(v) => set({ envios_activos: v })} texto="Enviar mensajes reales por WhatsApp" ayuda="Apagado: todo se registra como “simulado” y no sale nada." />
           <Interruptor v={cfg.modo_prueba} on={(v) => set({ modo_prueba: v })} texto="Modo prueba" ayuda="Solo se envía de verdad al número de prueba; a los demás queda simulado." />
           <label>Número de prueba<input value={cfg.numero_prueba ?? ''} placeholder="5555 1234" onChange={(e) => set({ numero_prueba: e.target.value })} /></label>
+          <label>WhatsApp del administrador (recibe alertas de faltantes y anulaciones)<input value={cfg.numero_admin ?? ''} placeholder="5555 1234" onChange={(e) => set({ numero_admin: e.target.value })} /></label>
+          <label style={{ marginTop: '.5rem' }}>Avisar faltantes o sobrantes mayores a (Q)<input type="number" min={0} step="1" value={cfg.umbral_faltante} onChange={(e) => set({ umbral_faltante: Number(e.target.value) })} /></label>
+          <br />
           <Interruptor v={cfg.agente_activo} on={(v) => set({ agente_activo: v })} texto="Asistente automático responde" ayuda="Si está apagado, todos los mensajes quedan para recepción." />
         </div>
         <div className="tarjeta">

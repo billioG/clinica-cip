@@ -160,6 +160,21 @@ async function recordatorios(forzar: boolean) {
   return { recordatorios: recordatoriosEnviados, seguimientos };
 }
 
+// ---------- Alertas al administrador ----------
+
+async function notificarAlerta(alertaId: string) {
+  const cfg = await leerConfig();
+  const tel = telNorm(cfg.numero_admin);
+  if (!tel) return { omitido: true, motivo: "sin número de administrador" };
+  const { data: a } = await sb.from("alertas").select("*").eq("id", alertaId).single();
+  if (!a || a.notificada_en) return { omitido: true };
+  const conv = await conversacionPorTel(tel, "Administrador");
+  const detalle = String(a.detalle ?? "").replace(/\s+/g, " ").slice(0, 900);
+  const r = await enviarPlantilla(cfg, conv, cfg.plantilla_alerta, [a.titulo, detalle], `⚠ ${a.titulo}. ${detalle}`);
+  await sb.from("alertas").update({ notificada_en: new Date().toISOString() }).eq("id", a.id);
+  return { ok: !r?.error, simulado: r === null };
+}
+
 // ---------- Servidor ----------
 
 Deno.serve(async (req) => {
@@ -193,6 +208,13 @@ Deno.serve(async (req) => {
       const u = await usuarioApp(req);
       if (u?.rol !== "administrador") return json({ error: "no autorizado" }, 401);
       return json(await recordatorios(true));
+    }
+
+    if (accion === "alerta") {
+      const { data } = await sb.rpc("wa_secreto_cron_valido", { p: req.headers.get("x-cron-secret") ?? "" });
+      if (data !== true) return json({ error: "no autorizado" }, 401);
+      const body = await req.json();
+      return json(await notificarAlerta(String(body.alerta_id)));
     }
 
     const u = await usuarioApp(req);

@@ -13,12 +13,15 @@ export default function Caja() {
   const [contado, setContado] = useState('')
   const [obs, setObs] = useState('')
   const [error, setError] = useState('')
+  const [cuadre, setCuadre] = useState<{ efectivo_esperado: number; diferencia_efectivo: number | null } | null>(null)
 
   async function cargar() {
     const { data: id, error } = await supabase.rpc('corte_abierto')
     if (error) return setError(errorTexto(error))
     const { data: c } = await supabase.from('cortes_caja').select('*').eq('id', id).single()
     setCorte(c as Corte)
+    const { data: cu } = await supabase.from('cuadre_diario').select('efectivo_esperado, diferencia_efectivo').eq('corte_id', id).maybeSingle()
+    setCuadre(cu)
     const { data } = await supabase.from('cobros')
       .select('id, metodo, total, referencia_pos, cobrado_en, anulado, cobro_detalle(descripcion, cantidad)')
       .eq('corte_id', id).order('cobrado_en')
@@ -38,7 +41,9 @@ export default function Caja() {
     cargar()
   }
 
-  const dif = corte?.efectivo_contado != null ? Number(corte.efectivo_contado) - efectivo : null
+  // El cuadre del servidor ya descuenta los gastos pagados con efectivo de la caja.
+  const esperado = cuadre ? Number(cuadre.efectivo_esperado) : efectivo
+  const dif = corte?.efectivo_contado != null ? Number(corte.efectivo_contado) - esperado : null
   // Conteo a ciegas: quien cobra no ve cuánto efectivo "debería" haber hasta cerrar el corte.
   const verEsperado = !!corte?.cerrado_en || perfil?.rol === 'administrador'
 
@@ -47,7 +52,7 @@ export default function Caja() {
       <Encabezado titulo="Mi caja de hoy" ayuda="Todo lo que cobraste hoy. Al final del día cuentas el efectivo y cierras el corte; el sistema compara lo contado con lo cobrado." />
       {error && <div className="alerta error">{error}</div>}
       <div className="kpis">
-        <div className="kpi"><small>Efectivo que debe haber</small><strong>{verEsperado ? Q(efectivo) : '🔒'}</strong>{!verEsperado && <small className="muted">Se muestra al cerrar el corte</small>}</div>
+        <div className="kpi"><small>Efectivo que debe haber</small><strong>{verEsperado ? Q(esperado) : '🔒'}</strong>{!verEsperado && <small className="muted">Se muestra al cerrar el corte</small>}</div>
         <div className="kpi"><small>Cobrado por POS</small><strong>{Q(pos)}</strong></div>
         <div className="kpi"><small>Cobros</small><strong>{validos.length}</strong></div>
         {dif !== null && <div className="kpi"><small>Diferencia de efectivo</small><strong className={dif < 0 ? 'diferencia-neg' : 'diferencia-ok'}>{Q(dif)}</strong></div>}

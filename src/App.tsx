@@ -47,6 +47,15 @@ export default function App() {
   const { session, perfil, cargando } = useSesion()
   const [alertasFarmacia, setAlertasFarmacia] = useState(0)
   const [pendientesWa, setPendientesWa] = useState(0)
+  const [alertasAdmin, setAlertasAdmin] = useState(0)
+  useEffect(() => {
+    if (perfil?.rol !== 'administrador' || !perfil.activo) return
+    const contar = () => supabase.from('alertas').select('id', { count: 'exact', head: true }).is('vista_en', null).in('nivel', ['critico', 'aviso'])
+      .then(({ count }) => setAlertasAdmin(count ?? 0))
+    contar()
+    const canal = supabase.channel('alertas-globo').on('postgres_changes', { event: '*', schema: 'public', table: 'alertas' }, contar).subscribe()
+    return () => { supabase.removeChannel(canal) }
+  }, [perfil?.id])
   const [abierto, setAbierto] = useState(false)
   const ubicacion = useLocation()
   useEffect(() => setAbierto(false), [ubicacion.pathname])
@@ -81,6 +90,7 @@ export default function App() {
   const globos: Record<string, { n: number; t: string }> = {
     '/farmacia': { n: alertasFarmacia, t: 'Productos vencidos, por vencer en 30 días o por agotarse' },
     '/whatsapp': { n: pendientesWa, t: 'Conversaciones por atender' },
+    '/admin': { n: alertasAdmin, t: 'Alertas sin revisar' },
   }
 
   return (

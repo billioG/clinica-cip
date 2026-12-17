@@ -16,6 +16,8 @@ export type Config = {
   envios_activos: boolean;
   modo_prueba: boolean;
   numero_prueba: string | null;
+  numero_admin: string | null;
+  plantilla_alerta: string;
   agente_activo: boolean;
   hora_recordatorio: number;
   seguimiento_activo: boolean;
@@ -65,7 +67,7 @@ export async function conversacionPorTel(tel: string, nombre?: string | null): P
 /** Decide si un envío sale de verdad o solo se registra como "simulado". */
 function envioReal(cfg: Config, tel: string): boolean {
   if (!TOKEN || !PHONE_ID || !cfg.envios_activos) return false;
-  if (cfg.modo_prueba) return telNorm(cfg.numero_prueba) === tel;
+  if (cfg.modo_prueba) return tel === telNorm(cfg.numero_prueba) || tel === telNorm(cfg.numero_admin);
   return true;
 }
 

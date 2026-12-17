@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CalendarCheck, CircleDollarSign, MessageCircle, Pill, Stethoscope, Wallet, ChevronRight, CalendarClock } from 'lucide-react'
 import { supabase, hoyGT, horaGT } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
+import Alertas from '../components/Alertas'
 import { alertasInventario, type AlertaInv } from '../lib/sugerencias'
 
 type CitaHoy = { id: string; inicia_en: string; estado: string; motivo: string | null; paciente_id: string; pacientes: { nombre: string } | null; medicos: { nombre: string } | null; cobros: { anulado: boolean }[] }
@@ -77,6 +78,8 @@ export default function Hoy() {
         <div className="kpi"><small>Por atender</small><strong>{activas.length - atendidas.length}</strong></div>
         {cobra && <div className="kpi"><small>Sin cobrar</small><strong className={porCobrar.length ? 'diferencia-neg' : ''}>{porCobrar.length}</strong></div>}
       </div>
+
+      {rol === 'administrador' && <Alertas compacta />}
 
       {siguiente && (
         <div className="tarjeta siguiente">
