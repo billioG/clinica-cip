@@ -179,7 +179,34 @@ async function recordatorios(forzar: boolean) {
       }
     }
   }
-  return { recordatorios: recordatoriosEnviados, seguimientos, controles };
+  // Vacunas que le tocan en los próximos 7 días (un mensaje por paciente).
+  let vacunas = 0;
+  if (cfg.vacunas_activo) {
+    const hasta = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guatemala" }).format(new Date(Date.now() + 7 * 86400_000));
+    const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guatemala" }).format(new Date());
+    const { data: pend } = await sb.from("vacunas_pendientes").select("*")
+      .not("telefono_wa", "is", null).gte("toca_el", hoy).lte("toca_el", hasta);
+    const { data: yaEnviados } = await sb.from("vacuna_recordatorios").select("paciente_id, esquema_id");
+    const enviado = new Set((yaEnviados ?? []).map((r) => `${r.paciente_id}:${r.esquema_id}`));
+    // deno-lint-ignore no-explicit-any
+    const porPaciente = new Map<string, any[]>();
+    for (const v of pend ?? []) {
+      if (enviado.has(`${v.paciente_id}:${v.esquema_id}`)) continue;
+      porPaciente.set(v.paciente_id, [...(porPaciente.get(v.paciente_id) ?? []), v]);
+    }
+    for (const lista of porPaciente.values()) {
+      const v0 = lista[0];
+      const nombres = lista.map((v) => `${v.vacuna} (${v.dosis})`).join(", ");
+      const conv = await conversacionPorTel(v0.telefono_wa, v0.encargado);
+      const visible = `Vacunas: a ${v0.paciente} le toca ${nombres}. Responda este mensaje para agendar.`;
+      const r = await enviarPlantilla(cfg, conv, cfg.plantilla_vacuna, [v0.encargado, v0.paciente, nombres], visible);
+      if (!r?.error) {
+        await sb.from("vacuna_recordatorios").insert(lista.map((v) => ({ paciente_id: v.paciente_id, esquema_id: v.esquema_id })));
+        vacunas++;
+      }
+    }
+  }
+  return { recordatorios: recordatoriosEnviados, seguimientos, controles, vacunas };
 }
 
 // ---------- Alertas al administrador ----------

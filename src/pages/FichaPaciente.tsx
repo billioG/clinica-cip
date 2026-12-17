@@ -4,6 +4,7 @@ import { supabase, Q, horaGT } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import { FormPaciente, edad, type Paciente } from './Pacientes'
 import CurvaCrecimiento from '../components/CurvaCrecimiento'
+import Vacunas from '../components/Vacunas'
 
 type CitaH = { id: string; inicia_en: string; estado: string; monto: number; motivo: string | null; medicos: { nombre: string } | null; consultas: { peso_kg: number | null; talla_cm: number | null; diagnostico: string | null }[] | null }
 
@@ -55,6 +56,10 @@ export default function FichaPaciente() {
             medidas={citas.flatMap((c) => (c.consultas ?? []).map((k) => ({ fecha: c.inicia_en, peso_kg: k.peso_kg, talla_cm: k.talla_cm })))} />
         </div>
       )}
+      <div className="tarjeta">
+        <h2>Vacunas</h2>
+        <Vacunas pacienteId={p.id} nacimiento={p.fecha_nacimiento} />
+      </div>
       <div className="tarjeta">
         <h2>Historial</h2>
         {citas.length === 0 ? <p className="muted">Sin citas todavía.</p> : (

@@ -21,6 +21,8 @@ export type Config = {
   control_activo: boolean;
   control_dias_antes: number;
   plantilla_control: string;
+  vacunas_activo: boolean;
+  plantilla_vacuna: string;
   agente_activo: boolean;
   hora_recordatorio: number;
   seguimiento_activo: boolean;
