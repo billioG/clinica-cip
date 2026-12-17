@@ -8,7 +8,7 @@ import { useSesion } from '../lib/sesion'
 type Medico = { id: string; nombre: string; especialidad: string; tarifa_consulta: number }
 type Paciente = { id: string; nombre: string; encargado_telefono: string | null }
 type Cita = {
-  id: string; paciente_id: string; inicia_en: string; estado: string; monto: number; motivo: string | null; confirmada_por_whatsapp: boolean; cancelada_por_whatsapp: boolean; recordatorio_enviado_en: string | null; descuento_estado: string | null
+  id: string; paciente_id: string; inicia_en: string; estado: string; monto: number; motivo: string | null; confirmada_por_whatsapp: boolean; cancelada_por_whatsapp: boolean; agendada_por_whatsapp?: boolean; recordatorio_enviado_en: string | null; descuento_estado: string | null
   pacientes: { nombre: string; encargado_telefono: string | null } | null
   medicos: { nombre: string } | null
   cobros: { id: string; anulado: boolean }[]
@@ -35,7 +35,7 @@ export default function Agenda() {
     const desde = new Date(`${fecha}T00:00:00-06:00`).toISOString()
     const hasta = new Date(`${fecha}T23:59:59-06:00`).toISOString()
     const { data, error } = await supabase.from('citas')
-      .select('id, paciente_id, inicia_en, estado, monto, motivo, confirmada_por_whatsapp, cancelada_por_whatsapp, recordatorio_enviado_en, descuento_estado, pacientes(nombre, encargado_telefono), medicos(nombre), cobros(id, anulado)')
+      .select('id, paciente_id, inicia_en, estado, monto, motivo, confirmada_por_whatsapp, cancelada_por_whatsapp, agendada_por_whatsapp, recordatorio_enviado_en, descuento_estado, pacientes(nombre, encargado_telefono), medicos(nombre), cobros(id, anulado)')
       .gte('inicia_en', desde).lte('inicia_en', hasta).order('inicia_en')
     if (error) setError(errorTexto(error)); else setCitas(data as unknown as Cita[])
   }
@@ -44,7 +44,7 @@ export default function Agenda() {
     const desde = new Date(`${diasSemana[0]}T00:00:00-06:00`).toISOString()
     const hasta = new Date(`${diasSemana[6]}T23:59:59-06:00`).toISOString()
     const { data, error } = await supabase.from('citas')
-      .select('id, paciente_id, inicia_en, estado, monto, motivo, confirmada_por_whatsapp, cancelada_por_whatsapp, recordatorio_enviado_en, descuento_estado, pacientes(nombre, encargado_telefono), medicos(nombre), cobros(id, anulado)')
+      .select('id, paciente_id, inicia_en, estado, monto, motivo, confirmada_por_whatsapp, cancelada_por_whatsapp, agendada_por_whatsapp, recordatorio_enviado_en, descuento_estado, pacientes(nombre, encargado_telefono), medicos(nombre), cobros(id, anulado)')
       .gte('inicia_en', desde).lte('inicia_en', hasta).order('inicia_en')
     if (error) setError(errorTexto(error)); else setSemana(data as unknown as Cita[])
   }
@@ -135,7 +135,8 @@ export default function Agenda() {
                     <td>
                       <span className={`etiqueta e-${c.estado}`}>{estados[c.estado]}</span>
                       {cobrada && <span className="etiqueta e-confirmada" style={{ marginLeft: 4 }}>Cobrada</span>}
-                      {(c.confirmada_por_whatsapp || c.cancelada_por_whatsapp) && <div className="muted" title="Respondió por WhatsApp"><MessageCircle size={12} /> vía WhatsApp</div>}
+                      {c.agendada_por_whatsapp && <div className="muted"><MessageCircle size={12} /> agendada por WhatsApp</div>}
+                      {!c.agendada_por_whatsapp && (c.confirmada_por_whatsapp || c.cancelada_por_whatsapp) && <div className="muted" title="Respondió por WhatsApp"><MessageCircle size={12} /> vía WhatsApp</div>}
                       {c.recordatorio_enviado_en && c.estado === 'agendada' && <div className="muted"><MessageCircle size={12} /> recordatorio enviado</div>}
                     </td>
                     <td className="num">{Q(c.monto)}{c.descuento_estado === 'pendiente' && <div className="diferencia-neg" style={{ fontSize: '.78rem' }}>Descuento por autorizar</div>}{c.descuento_estado === 'aprobado' && <div className="muted">descuento autorizado</div>}</td>

@@ -73,6 +73,9 @@ async function atender(cfg: Config, conv: Conversacion, texto: string, payload: 
     } else if (accion === "CANCELAR") {
       respuesta = (await cancelarCita(conv.telefono, citaId, "Botón Cancelar del recordatorio")) +
         " Si desea una nueva fecha, escríbanos por aquí.";
+    } else if (cfg.agente_activo && conv.estado === "agente") {
+      // El asistente puede buscar espacios libres y reprogramar en la siguiente respuesta.
+      respuesta = "Con gusto le ayudo a cambiar la cita. ¿Qué día y horario le quedan mejor?";
     } else {
       await pasarARecepcion(conv, "Pidió reprogramar desde el recordatorio");
       respuesta = "Con gusto. Recepción le escribirá por aquí para buscar otra fecha y hora. ¿Tiene algún día u horario de preferencia?";

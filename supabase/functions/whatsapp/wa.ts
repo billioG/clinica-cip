@@ -211,3 +211,70 @@ export async function pasarARecepcion(conv: Conversacion, motivo: string) {
     estado: "recepcion", requiere_atencion: true, motivo_atencion: motivo.slice(0, 300),
   }).eq("id", conv.id);
 }
+
+// ---- Agendar por WhatsApp ----
+const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
+function hoyGT(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: ZONA }).format(new Date());
+}
+
+export async function pacientesDelTelefono(tel: string) {
+  const { data, error } = await sb.from("pacientes")
+    .select("id, nombre, fecha_nacimiento").eq("telefono_wa", tel).order("nombre").limit(10);
+  if (error) throw error;
+  return (data ?? []).map((p) => ({ paciente_id: p.id, nombre: p.nombre, fecha_nacimiento: p.fecha_nacimiento }));
+}
+
+/** Médicos que tienen horario de atención configurado. */
+async function medicosConHorario() {
+  const { data, error } = await sb.from("medicos")
+    .select("id, nombre, especialidad, horarios_medico!inner(id)").eq("activo", true).order("nombre");
+  if (error) throw error;
+  const vistos = new Map<string, { medico_id: string; nombre: string; especialidad: string }>();
+  // deno-lint-ignore no-explicit-any
+  for (const m of (data ?? []) as any[]) vistos.set(m.id, { medico_id: m.id, nombre: m.nombre, especialidad: m.especialidad });
+  return [...vistos.values()];
+}
+
+export async function espaciosLibres(fecha: string, medicoId?: string): Promise<string> {
+  if (!FECHA_RE.test(fecha)) return "La fecha debe ir como AAAA-MM-DD.";
+  const hoy = hoyGT();
+  if (fecha < hoy) return "Esa fecha ya pasó.";
+  const limite = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
+  if (fecha > limite) return "Solo se puede agendar dentro de los próximos 60 días. Ofrece pasar con recepción.";
+  let medicos = await medicosConHorario();
+  if (medicoId) medicos = medicos.filter((m) => m.medico_id === medicoId);
+  if (!medicos.length) return "No hay médicos con horario de atención configurado. Pasa la conversación a recepción.";
+  const salida = [];
+  for (const m of medicos) {
+    const { data, error } = await sb.rpc("horarios_libres", { p_medico: m.medico_id, p_fecha: fecha });
+    if (error) throw error;
+    const ahora = Date.now() + 60 * 60_000; // al menos una hora de anticipación
+    const libres = ((data ?? []) as { inicia_en: string; hora: string }[])
+      .filter((e) => new Date(e.inicia_en).getTime() > ahora).map((e) => e.hora);
+    salida.push({ ...m, fecha, espacios_libres: libres });
+  }
+  return JSON.stringify(salida);
+}
+
+export async function agendarCita(
+  tel: string, a: { paciente_id: string; medico_id: string; fecha: string; hora: string; motivo: string },
+): Promise<string> {
+  if (!FECHA_RE.test(a.fecha) || !/^\d{2}:\d{2}$/.test(a.hora)) return "Fecha u hora con formato inválido.";
+  const pacientes = await pacientesDelTelefono(tel);
+  const paciente = pacientes.find((p) => p.paciente_id === a.paciente_id);
+  if (!paciente) return "Ese paciente no está registrado con este número. Pasa la conversación a recepción.";
+  const { data: libres, error: e1 } = await sb.rpc("horarios_libres", { p_medico: a.medico_id, p_fecha: a.fecha });
+  if (e1) throw e1;
+  const espacio = ((libres ?? []) as { inicia_en: string; hora: string }[]).find((e) => e.hora === a.hora);
+  if (!espacio) return "Ese horario ya no está disponible. Consulta ver_horarios_libres otra vez y ofrece otras opciones.";
+  if (new Date(espacio.inicia_en).getTime() < Date.now() + 60 * 60_000) return "Ese horario es demasiado pronto; ofrece otro.";
+  const { data: medico } = await sb.from("medicos").select("nombre, tarifa_consulta").eq("id", a.medico_id).maybeSingle();
+  if (!medico) return "No encontré ese médico.";
+  const { error } = await sb.from("citas").insert({
+    paciente_id: paciente.paciente_id, medico_id: a.medico_id, inicia_en: espacio.inicia_en,
+    motivo: a.motivo || null, monto: medico.tarifa_consulta, agendada_por_whatsapp: true,
+  });
+  if (error) return "No pude agendar: " + error.message;
+  return `Cita agendada: ${paciente.nombre} con ${medico.nombre}, ${fechaLarga(espacio.inicia_en)} a las ${hora(espacio.inicia_en)}.`;
+}
