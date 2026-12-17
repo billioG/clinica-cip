@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 
-export const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-)
+// La llave publicable está hecha para ir en el navegador; la seguridad la dan las políticas RLS de la base.
+const URL_SUPABASE = import.meta.env.VITE_SUPABASE_URL || 'https://qknilkqbxmjyvwvlhdcp.supabase.co'
+const LLAVE_PUBLICABLE = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_TmzqrczyLuMh15oJ7275OA_UL16YLbx'
+
+export const supabase = createClient(URL_SUPABASE, LLAVE_PUBLICABLE)
 
 export type Rol = 'doctora' | 'recepcion' | 'administrador'
 export type Perfil = { id: string; nombre: string; rol: Rol; activo: boolean }
