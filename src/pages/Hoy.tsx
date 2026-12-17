@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, CircleDollarSign, MessageCircle, Pill, Stethoscope, Wallet, ChevronRight, CalendarClock } from 'lucide-react'
+import { CalendarCheck, CircleDollarSign, MessageCircle, Pill, Stethoscope, Wallet, ChevronRight, CalendarClock, Stethoscope as Control } from 'lucide-react'
 import { supabase, hoyGT, horaGT } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import Alertas from '../components/Alertas'
@@ -21,6 +21,7 @@ export default function Hoy() {
   const [mananaSinConfirmar, setMananaSinConfirmar] = useState(0)
   const [wa, setWa] = useState(0)
   const [farmacia, setFarmacia] = useState(0)
+  const [controles, setControles] = useState(0)
   const hoy = hoyGT()
   const manana = sumarDias(hoy, 1)
 
@@ -36,6 +37,8 @@ export default function Hoy() {
       supabase.from('wa_conversaciones').select('id', { count: 'exact', head: true }).or('requiere_atencion.eq.true,no_leidos.gt.0')
         .then(({ count }) => setWa(count ?? 0))
     }
+    supabase.from('controles_pendientes').select('consulta_id', { count: 'exact', head: true }).lte('proximo_control', sumarDias(hoy, 7))
+      .then(({ count }) => setControles(count ?? 0))
     supabase.from('alertas_inventario').select('*').then(({ data }) => {
       const x = alertasInventario((data ?? []) as AlertaInv[])
       const en30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)
@@ -59,6 +62,7 @@ export default function Hoy() {
   if (cobra && atendidasSinCobrar.length) tareas.push({ icono: <CircleDollarSign />, texto: `${atendidasSinCobrar.length} ${atendidasSinCobrar.length === 1 ? 'paciente atendido falta' : 'pacientes atendidos faltan'} de cobrar`, a: '/agenda', boton: 'Ver en agenda', urgente: true })
   if (cobra && wa) tareas.push({ icono: <MessageCircle />, texto: `${wa} ${wa === 1 ? 'conversación' : 'conversaciones'} de WhatsApp por atender`, a: '/whatsapp', boton: 'Abrir WhatsApp', urgente: true })
   if (mananaSinConfirmar) tareas.push({ icono: <CalendarClock />, texto: `${mananaSinConfirmar} ${mananaSinConfirmar === 1 ? 'cita de mañana sin confirmar' : 'citas de mañana sin confirmar'}`, a: `/agenda?fecha=${manana}`, boton: 'Ver mañana' })
+  if (controles) tareas.push({ icono: <Control />, texto: `${controles} ${controles === 1 ? 'paciente tiene' : 'pacientes tienen'} control esta semana y aún no tiene cita`, a: '/pacientes?controles=1', boton: 'Ver quiénes' })
   if (farmacia) tareas.push({ icono: <Pill />, texto: `${farmacia} ${farmacia === 1 ? 'medicamento vencido, por vencer o por agotarse' : 'medicamentos vencidos, por vencer o por agotarse'}`, a: '/farmacia', boton: 'Ver farmacia' })
   if (cobra && horaLocal >= 17) tareas.push({ icono: <Wallet />, texto: 'Al terminar el día, cuenta el efectivo y cierra tu caja', a: '/caja', boton: 'Ir a Mi caja' })
 

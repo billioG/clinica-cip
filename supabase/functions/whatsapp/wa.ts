@@ -18,6 +18,9 @@ export type Config = {
   numero_prueba: string | null;
   numero_admin: string | null;
   plantilla_alerta: string;
+  control_activo: boolean;
+  control_dias_antes: number;
+  plantilla_control: string;
   agente_activo: boolean;
   hora_recordatorio: number;
   seguimiento_activo: boolean;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase, errorTexto, hoyGT } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import Encabezado from '../components/Encabezado'
@@ -28,6 +28,8 @@ export default function Pacientes() {
   const [importar, setImportar] = useState(false)
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
+  const [params] = useSearchParams()
+  const [verControles, setVerControles] = useState(params.get('controles') === '1')
 
   async function cargar() {
     let q = supabase.from('pacientes').select('*', { count: 'exact' }).eq('activo', true)
@@ -64,12 +66,14 @@ export default function Pacientes() {
       <Encabezado titulo="Pacientes" ayuda="Registro de pacientes y su expediente. Busca por nombre, encargado o número de expediente.">
         <button onClick={() => { setNuevo(!nuevo); setImportar(false) }}>{nuevo ? 'Cerrar' : '+ Nuevo paciente'}</button>
         {puedeImportar && <button className="secundario" style={{ flex: '0 0 auto' }} onClick={() => { setImportar(!importar); setNuevo(false) }}>Importar</button>}
+        <button className="secundario" style={{ flex: '0 0 auto' }} onClick={() => setVerControles(!verControles)}>Próximos controles</button>
         <button className="secundario" style={{ flex: '0 0 auto' }} onClick={() => exportar('xlsx')}>Exportar Excel</button>
         <button className="secundario" style={{ flex: '0 0 auto' }} onClick={() => exportar('csv')}>Exportar CSV</button>
       </Encabezado>
       {error && <div className="alerta error">{error}</div>}
       {msg && <div className="alerta ok">{msg}</div>}
       {nuevo && <FormPaciente alGuardar={() => { setNuevo(false); setMsg('Paciente registrado.'); cargar() }} />}
+      {verControles && <ControlesProximos />}
       {importar && <Importar alTerminar={(t) => { setMsg(t); cargar() }} />}
 
       <div className="tarjeta">
@@ -259,4 +263,41 @@ function Importar({ alTerminar }: { alTerminar: (texto: string) => void }) {
       )}
     </div>
   )
+}
+
+type Control = { consulta_id: string; paciente_id: string; paciente: string; encargado: string; telefono_wa: string | null; proximo_control: string; control_recordado_en: string | null; medico: string }
+
+/** Pacientes a quienes la doctora indicó un próximo control y que todavía no tienen cita. */
+function ControlesProximos() {
+  const [lista, setLista] = useState<Control[] | null>(null)
+  useEffect(() => {
+    supabase.from('controles_pendientes').select('*').lte('proximo_control', sumarDias(hoyGT(), 30)).order('proximo_control')
+      .then(({ data }) => setLista((data ?? []) as Control[]))
+  }, [])
+  const fecha = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-GT', { weekday: 'short', day: 'numeric', month: 'short' })
+  const hoy = hoyGT()
+  return (
+    <div className="tarjeta">
+      <h2>Próximos controles sin cita</h2>
+      <p className="ayuda" style={{ marginTop: 0 }}>Fecha de control que la doctora indicó en la consulta (próximos 30 días). Si WhatsApp está conectado, se les invita a agendar unos días antes.</p>
+      {lista === null ? <p className="muted">Cargando…</p> : lista.length === 0 ? <p className="muted">No hay controles pendientes de agendar.</p> : (
+        <table>
+          <thead><tr><th>Control</th><th>Paciente</th><th>Encargado</th><th>WhatsApp</th><th></th></tr></thead>
+          <tbody>{lista.map((c) => (
+            <tr key={c.consulta_id}>
+              <td style={{ whiteSpace: 'nowrap' }} className={c.proximo_control < hoy ? 'diferencia-neg' : ''}><strong>{fecha(c.proximo_control)}</strong>{c.proximo_control < hoy && <div style={{ fontSize: '.78rem' }}>ya pasó</div>}</td>
+              <td><Link to={`/pacientes/${c.paciente_id}`}>{c.paciente}</Link><div className="muted">{c.medico}</div></td>
+              <td>{c.encargado}</td>
+              <td>{c.telefono_wa ? (c.control_recordado_en ? <span className="muted">invitación enviada</span> : <span className="muted">se enviará</span>) : <span className="muted">sin número</span>}</td>
+              <td><Link className="boton" to={`/agenda?nueva=1&fecha=${c.proximo_control < hoy ? hoy : c.proximo_control}`}>Agendar</Link></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </div>
+  )
+}
+
+function sumarDias(ymd: string, n: number) {
+  const d = new Date(ymd + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10)
 }

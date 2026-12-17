@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase, Q, horaGT } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import { FormPaciente, edad, type Paciente } from './Pacientes'
+import CurvaCrecimiento from '../components/CurvaCrecimiento'
 
 type CitaH = { id: string; inicia_en: string; estado: string; monto: number; motivo: string | null; medicos: { nombre: string } | null; consultas: { peso_kg: number | null; talla_cm: number | null; diagnostico: string | null }[] | null }
 
@@ -45,6 +46,13 @@ export default function FichaPaciente() {
             {fila('Dirección', p.direccion)}
             {fila('Notas', p.notas)}
           </div>
+        </div>
+      )}
+      {verClinico && (
+        <div className="tarjeta">
+          <h2>Crecimiento</h2>
+          <CurvaCrecimiento sexo={p.sexo} nacimiento={p.fecha_nacimiento}
+            medidas={citas.flatMap((c) => (c.consultas ?? []).map((k) => ({ fecha: c.inicia_en, peso_kg: k.peso_kg, talla_cm: k.talla_cm })))} />
         </div>
       )}
       <div className="tarjeta">

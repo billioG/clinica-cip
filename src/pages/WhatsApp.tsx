@@ -12,7 +12,7 @@ type Conv = {
 type Msg = { id: string; direccion: 'entrante' | 'saliente'; autor: string; tipo: string; cuerpo: string | null; estado: string; error: string | null; creado_en: string }
 type Config = {
   envios_activos: boolean; modo_prueba: boolean; numero_prueba: string | null; numero_admin: string | null; umbral_faltante: number; plantilla_alerta: string; agente_activo: boolean
-  hora_recordatorio: number; seguimiento_activo: boolean; seguimiento_dias: number
+  hora_recordatorio: number; seguimiento_activo: boolean; seguimiento_dias: number; control_activo: boolean; control_dias_antes: number; plantilla_control: string
   plantilla_recordatorio: string; plantilla_seguimiento: string; idioma_plantillas: string; info_clinica: string
 }
 
@@ -241,6 +241,12 @@ function Configuracion() {
           <br />
           <Interruptor v={cfg.seguimiento_activo} on={(v) => set({ seguimiento_activo: v })} texto="Mensaje de seguimiento después de la consulta" />
           <label>Días después de la consulta<input type="number" min={1} max={14} value={cfg.seguimiento_dias} onChange={(e) => set({ seguimiento_dias: Number(e.target.value) })} /></label>
+          <br />
+          <Interruptor v={cfg.control_activo} on={(v) => set({ control_activo: v })} texto="Invitar a agendar el próximo control que indicó la doctora" />
+          <label>Días antes del control<input type="number" min={0} max={30} value={cfg.control_dias_antes} onChange={(e) => set({ control_dias_antes: Number(e.target.value) })} /></label>
+          <div className="fila" style={{ marginTop: '.5rem' }}>
+            <label>Plantilla de control<input value={cfg.plantilla_control} onChange={(e) => set({ plantilla_control: e.target.value })} /></label>
+          </div>
           <div className="fila" style={{ marginTop: '.5rem' }}>
             <label>Plantilla de recordatorio<input value={cfg.plantilla_recordatorio} onChange={(e) => set({ plantilla_recordatorio: e.target.value })} /></label>
             <label>Plantilla de seguimiento<input value={cfg.plantilla_seguimiento} onChange={(e) => set({ plantilla_seguimiento: e.target.value })} /></label>

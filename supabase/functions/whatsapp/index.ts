@@ -160,7 +160,26 @@ async function recordatorios(forzar: boolean) {
       }
     }
   }
-  return { recordatorios: recordatoriosEnviados, seguimientos };
+  // Próximo control indicado por la doctora: invitar a agendar unos días antes.
+  let controles = 0;
+  if (cfg.control_activo) {
+    const objetivo = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guatemala" })
+      .format(new Date(Date.now() + cfg.control_dias_antes * 86400_000));
+    const { data: pend } = await sb.from("controles_pendientes").select("*")
+      .is("control_recordado_en", null).not("telefono_wa", "is", null)
+      .lte("proximo_control", objetivo);
+    for (const c of pend ?? []) {
+      const conv = await conversacionPorTel(c.telefono_wa, c.encargado);
+      const fecha = fechaLarga(`${c.proximo_control}T12:00:00-06:00`);
+      const visible = `Control: a ${c.paciente} le toca su control el ${fecha}. Responda este mensaje para agendar.`;
+      const r = await enviarPlantilla(cfg, conv, cfg.plantilla_control, [c.encargado, c.paciente, fecha], visible);
+      if (!r?.error) {
+        await sb.from("consultas").update({ control_recordado_en: new Date().toISOString() }).eq("id", c.consulta_id);
+        controles++;
+      }
+    }
+  }
+  return { recordatorios: recordatoriosEnviados, seguimientos, controles };
 }
 
 // ---------- Alertas al administrador ----------
