@@ -285,6 +285,31 @@ Deno.serve(async (req) => {
       return json({ ok: true, simulado: r === null });
     }
 
+    if (accion === "receta") {
+      const { data: c } = await sb.from("citas")
+        .select("id, inicia_en, pacientes!inner(nombre, encargado_nombre, telefono_wa), medicos(nombre), consultas(receta, indicaciones, proximo_control)")
+        .eq("id", body.cita_id).maybeSingle();
+      // deno-lint-ignore no-explicit-any
+      const cita = c as any;
+      if (!cita) return json({ error: "Cita no encontrada" }, 404);
+      if (!cita.pacientes.telefono_wa) return json({ error: "El paciente no tiene WhatsApp registrado" }, 400);
+      const k = Array.isArray(cita.consultas) ? cita.consultas[0] : cita.consultas;
+      const items = (k?.receta ?? []) as { medicamento: string; indicacion: string; cantidad: number | null }[];
+      if (!items.length && !k?.indicaciones) return json({ error: "La consulta no tiene receta ni indicaciones" }, 400);
+      const lineas = items.map((r, i) => `${i + 1}. *${r.medicamento}*${r.cantidad ? ` (${r.cantidad})` : ""}: ${r.indicacion}`);
+      if (k?.indicaciones) lineas.push(`Indicaciones: ${k.indicaciones}`);
+      if (k?.proximo_control) lineas.push(`Próximo control: ${fechaLarga(`${k.proximo_control}T12:00:00-06:00`)}`);
+      const cuerpo = lineas.join("\n");
+      const conv = await conversacionPorTel(cita.pacientes.telefono_wa, cita.pacientes.encargado_nombre);
+      const ventana = conv.ultimo_entrante_en && Date.now() - new Date(conv.ultimo_entrante_en).getTime() < 24 * 3600_000;
+      const texto = `Receta de ${cita.pacientes.nombre}, consulta con ${cita.medicos?.nombre ?? "la doctora"}:\n${cuerpo}`;
+      const r = ventana
+        ? await enviarTexto(cfg, conv, texto, { autor: "recepcion", enviado_por: u.id, cita_id: cita.id })
+        : await enviarPlantilla(cfg, conv, cfg.plantilla_receta, [cita.pacientes.nombre, cuerpo.replace(/\n/g, " · ").slice(0, 1000)], texto, [], cita.id);
+      if (r?.error) return json({ error: "WhatsApp rechazó el mensaje: " + r.error }, 502);
+      return json({ ok: true, simulado: r === null });
+    }
+
     if (accion === "simular") {
       if (u.rol !== "administrador") return json({ error: "Solo el administrador puede simular" }, 403);
       const tel = telNorm(body.telefono);

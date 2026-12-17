@@ -17,6 +17,7 @@ import Egresos from './pages/Egresos'
 import FichaPaciente from './pages/FichaPaciente'
 import WhatsApp from './pages/WhatsApp'
 import Horario from './pages/Horario'
+import Receta from './pages/Receta'
 import { alertasInventario, type AlertaInv } from './lib/sugerencias'
 
 type Item = { to: string; texto: string; icono: ComponentType<{ size?: number }>; roles: Rol[] }
@@ -139,6 +140,7 @@ export default function App() {
           <Route path="/hoy" element={<Hoy />} />
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/consulta/:citaId" element={<Consulta />} />
+          <Route path="/receta/:citaId" element={<Receta />} />
           <Route path="/pacientes" element={<Pacientes />} />
           <Route path="/pacientes/:id" element={<FichaPaciente />} />
           {perfil.rol !== 'recepcion' && <Route path="/horario" element={<Horario />} />}

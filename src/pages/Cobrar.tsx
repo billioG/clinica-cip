@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Encabezado from '../components/Encabezado'
 import { supabase, Q, errorTexto } from '../lib/supabase'
+import { riesgoAlergia } from '../lib/alergias'
+import type { ItemReceta } from './Consulta'
 
 type Producto = { id: string; nombre: string; precio: number; existencia: number }
 type Item = Producto & { cantidad: number }
@@ -20,6 +22,7 @@ export default function Cobrar() {
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [receta, setReceta] = useState<{ alergias: string | null; receta: ItemReceta[] } | null>(null)
 
   useEffect(() => {
     supabase.from('existencias').select('id, nombre, precio, existencia').order('nombre')
@@ -27,7 +30,8 @@ export default function Cobrar() {
   }, [ok])
 
   useEffect(() => {
-    if (!citaId) { setCita(null); return }
+    if (!citaId) { setCita(null); setReceta(null); return }
+    supabase.rpc('receta_de_cita', { p_cita_id: citaId }).then(({ data }) => setReceta(data as { alergias: string | null; receta: ItemReceta[] } | null))
     supabase.from('citas').select('id, monto, pacientes(nombre), medicos(nombre)').eq('id', citaId).single()
       .then(({ data }) => setCita(data as unknown as CitaInfo))
   }, [citaId])
@@ -38,10 +42,12 @@ export default function Cobrar() {
   const total = (cita?.monto ?? 0) + items.reduce((s, i) => s + i.precio * i.cantidad, 0)
   const vuelto = metodo === 'efectivo' && recibido ? Number(recibido) - total : null
 
-  function agregar(p: Producto) {
+  function agregar(p: Producto, cantidad = 1) {
+    const riesgo = riesgoAlergia(receta?.alergias, p.nombre)
+    if (riesgo && !window.confirm(`El paciente tiene alergia registrada a "${riesgo}". ¿Agregar ${p.nombre} de todos modos?`)) return
     setItems((xs) => xs.some((x) => x.id === p.id)
-      ? xs.map((x) => x.id === p.id ? { ...x, cantidad: x.cantidad + 1 } : x)
-      : [...xs, { ...p, cantidad: 1 }])
+      ? xs.map((x) => x.id === p.id ? { ...x, cantidad: x.cantidad + cantidad } : x)
+      : [...xs, { ...p, cantidad }])
     setBusqueda('')
   }
 
@@ -73,7 +79,22 @@ export default function Cobrar() {
             <div className="num"><strong>{Q(cita.monto)}</strong></div>
             <button className="secundario" style={{ flex: '0 0 auto' }} onClick={() => setParams({})}>Quitar</button>
           </div>
-        ) : <p className="muted">Venta solo de farmacia. Para cobrar una consulta, entra desde la Agenda con el botón Cobrar.</p>}
+        ) : null}
+        {cita && receta?.alergias && <div className="alerta error" style={{ marginTop: '.5rem' }}>Alergias del paciente: {receta.alergias}</div>}
+        {cita && receta && receta.receta.length > 0 && (() => {
+          const disponibles = receta.receta.map((r) => ({ r, p: productos.find((x) => x.id === r.producto_id) }))
+          const agregables = disponibles.filter(({ p }) => p && p.existencia > 0 && !items.some((i) => i.id === p.id))
+          return (
+            <div className="receta-cobro">
+              <strong>Receta de la doctora</strong>
+              <ul>{disponibles.map(({ r, p }, i) => (
+                <li key={i}>{r.medicamento}{r.cantidad ? ` × ${r.cantidad}` : ''} <span className="muted">· {p ? (p.existencia > 0 ? `${Q(p.precio)} c/u, ${p.existencia} en farmacia` : 'agotado') : 'no se vende aquí'}</span></li>
+              ))}</ul>
+              {agregables.length > 0 && <button className="secundario" onClick={() => agregables.forEach(({ r, p }) => agregar(p!, Math.min(r.cantidad ?? 1, p!.existencia)))}>Agregar lo recetado ({agregables.length})</button>}
+            </div>
+          )
+        })()}
+        {!cita && <p className="muted">Venta solo de farmacia. Para cobrar una consulta, entra desde la Agenda con el botón Cobrar.</p>}
       </div>
 
       <div className="tarjeta">

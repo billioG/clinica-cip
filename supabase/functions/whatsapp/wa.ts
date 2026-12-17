@@ -23,6 +23,7 @@ export type Config = {
   plantilla_control: string;
   vacunas_activo: boolean;
   plantilla_vacuna: string;
+  plantilla_receta: string;
   agente_activo: boolean;
   hora_recordatorio: number;
   seguimiento_activo: boolean;

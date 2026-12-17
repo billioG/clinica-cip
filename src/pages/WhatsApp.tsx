@@ -12,7 +12,7 @@ type Conv = {
 type Msg = { id: string; direccion: 'entrante' | 'saliente'; autor: string; tipo: string; cuerpo: string | null; estado: string; error: string | null; creado_en: string }
 type Config = {
   envios_activos: boolean; modo_prueba: boolean; numero_prueba: string | null; numero_admin: string | null; umbral_faltante: number; plantilla_alerta: string; agente_activo: boolean
-  hora_recordatorio: number; seguimiento_activo: boolean; seguimiento_dias: number; control_activo: boolean; control_dias_antes: number; plantilla_control: string; vacunas_activo: boolean; plantilla_vacuna: string
+  hora_recordatorio: number; seguimiento_activo: boolean; seguimiento_dias: number; control_activo: boolean; control_dias_antes: number; plantilla_control: string; vacunas_activo: boolean; plantilla_vacuna: string; plantilla_receta: string
   plantilla_recordatorio: string; plantilla_seguimiento: string; idioma_plantillas: string; info_clinica: string
 }
 
@@ -251,6 +251,7 @@ function Configuracion() {
           <Interruptor v={cfg.vacunas_activo} on={(v) => set({ vacunas_activo: v })} texto="Avisar a los padres cuando le toca una vacuna (7 días antes)" />
           <div className="fila" style={{ marginTop: '.5rem' }}>
             <label>Plantilla de vacunas<input value={cfg.plantilla_vacuna} onChange={(e) => set({ plantilla_vacuna: e.target.value })} /></label>
+            <label>Plantilla de receta<input value={cfg.plantilla_receta} onChange={(e) => set({ plantilla_receta: e.target.value })} /></label>
           </div>
           <div className="fila" style={{ marginTop: '.5rem' }}>
             <label>Plantilla de recordatorio<input value={cfg.plantilla_recordatorio} onChange={(e) => set({ plantilla_recordatorio: e.target.value })} /></label>

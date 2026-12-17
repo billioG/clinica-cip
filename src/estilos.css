@@ -196,3 +196,29 @@ button.texto:hover { color: var(--rojo); }
 .selector-vista button { border-radius: 0; padding: .45rem .8rem; }
 .selector-vista button:first-child { border-radius: 10px 0 0 10px; }
 .selector-vista button:last-child { border-radius: 0 10px 10px 0; }
+
+/* Receta */
+.receta-item { padding: .5rem 0; border-bottom: 1px solid var(--borde); }
+.hoja-receta { background: #fff; max-width: 760px; margin: 0 auto; padding: 2rem 2.5rem; border-radius: 12px; border: 1px solid var(--borde); color: #222; }
+.hoja-receta header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--turquesa); padding-bottom: 1rem; }
+.hoja-receta header img { height: 80px; }
+.hoja-receta header > div { text-align: right; color: var(--gris); }
+.receta-medico { font-size: 1.25rem; font-weight: 800; color: var(--morado); }
+.receta-datos { display: grid; grid-template-columns: 2fr 1fr 1fr 1.4fr; gap: .75rem; margin: 1rem 0; }
+.receta-datos small { display: block; color: #777; font-size: .75rem; }
+.receta-alergia { color: #b3261e; font-weight: 700; }
+.hoja-receta .rx { font-size: 1.8rem; color: var(--turquesa); margin: .5rem 0; font-style: italic; }
+.receta-lista li { margin-bottom: .8rem; }
+.receta-lista li div { color: #444; }
+.hoja-receta footer { margin-top: 3rem; display: flex; justify-content: space-between; align-items: flex-end; }
+.hoja-receta .firma { border-top: 1px solid #444; width: 220px; text-align: center; padding-top: .3rem; font-size: .85rem; }
+.hoja-receta .pie { color: var(--morado); font-weight: 700; }
+@media print {
+  .menu, .barra-movil, .velo, .no-imprimir { display: none !important; }
+  body, .contenido, main { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+  .layout { display: block !important; }
+  .hoja-receta { border: none; max-width: none; padding: 0; }
+  @page { size: letter; margin: 1.5cm; }
+}
+.receta-cobro { margin-top: .75rem; background: var(--turquesa-claro); border-radius: 10px; padding: .6rem .8rem; }
+.receta-cobro ul { margin: .3rem 0 .5rem; padding-left: 1.2rem; }

@@ -160,7 +160,7 @@ function Banco() {
   )
 }
 
-type Medico = { id?: string; nombre: string; especialidad: string; tarifa_consulta: number; es_externo: boolean; activo: boolean; acuerdo_tipo?: 'porcentaje' | 'fijo'; acuerdo_valor?: number; perfil_id?: string | null }
+type Medico = { id?: string; nombre: string; especialidad: string; tarifa_consulta: number; es_externo: boolean; activo: boolean; acuerdo_tipo?: 'porcentaje' | 'fijo'; acuerdo_valor?: number; perfil_id?: string | null; colegiado?: string | null }
 
 function Medicos() {
   const [lista, setLista] = useState<Medico[]>([])
@@ -186,7 +186,8 @@ function Medicos() {
           {lista.map((m, i) => (
             <tr key={m.id}>
               <td><input value={m.nombre} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, nombre: e.target.value } : x))} /></td>
-              <td><input value={m.especialidad} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, especialidad: e.target.value } : x))} /></td>
+              <td><input value={m.especialidad} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, especialidad: e.target.value } : x))} />
+                <input placeholder="No. de colegiado" value={m.colegiado ?? ''} style={{ marginTop: 4 }} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, colegiado: e.target.value || null } : x))} /></td>
               <td><input type="number" value={m.tarifa_consulta} style={{ width: 100 }} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, tarifa_consulta: Number(e.target.value) } : x))} /></td>
               <td><input type="checkbox" checked={m.es_externo} onChange={(e) => setLista(lista.map((x, j) => j === i ? { ...x, es_externo: e.target.checked } : x))} /></td>
               <td>{m.es_externo ? (
