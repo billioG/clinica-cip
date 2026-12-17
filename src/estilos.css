@@ -67,3 +67,30 @@ td { border-bottom: 1px solid var(--borde); padding: .5rem; vertical-align: midd
 .login .tarjeta { width: 100%; max-width: 380px; }
 .login img { width: 200px; display: block; margin: 0 auto 1.25rem; }
 .muted { color: #8a8889; font-size: .85rem; }
+
+.grafica { position: relative; }
+.leyenda { display: flex; gap: 1rem; font-size: .85rem; margin-bottom: .25rem; }
+.leyenda i, .tooltip i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.tooltip { position: absolute; transform: translate(-50%, -100%); background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: .45rem .65rem; font-size: .82rem; box-shadow: 0 4px 14px rgba(0,0,0,.08); pointer-events: none; white-space: nowrap; z-index: 2; }
+.ranking { display: flex; flex-direction: column; gap: .45rem; }
+.ranking-fila { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; gap: .6rem; align-items: center; font-size: .88rem; }
+.ranking-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-barra { background: #f5f5f6; border-radius: 4px; height: 12px; overflow: hidden; }
+.ranking-barra span { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.ranking-valor { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.calor { display: grid; gap: 2px; font-size: .72rem; }
+.calor-h { text-align: center; color: #8a8889; }
+.calor-d { color: #8a8889; align-self: center; }
+.calor-c { height: 22px; border-radius: 4px; }
+.dos-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.dos-col > .tarjeta { margin-bottom: 0; }
+.sugerencia { display: flex; gap: .7rem; padding: .7rem 0; border-bottom: 1px solid var(--borde); }
+.sugerencia:last-child { border-bottom: 0; }
+.sugerencia .icono { font-size: 1.2rem; line-height: 1.3; }
+.sugerencia strong { color: var(--gris); }
+.nivel-critico { border-left: 4px solid var(--rojo); padding-left: .7rem; }
+.nivel-aviso { border-left: 4px solid #d98e04; padding-left: .7rem; }
+.nivel-info { border-left: 4px solid var(--turquesa); padding-left: .7rem; }
+.globo { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 99px; background: var(--rojo); color: #fff; font-size: .72rem; text-align: center; line-height: 18px; }
+.filtros { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+.filtros button { padding: .4rem .8rem; }
