@@ -14,11 +14,13 @@ import Dashboard from './pages/Dashboard'
 import Egresos from './pages/Egresos'
 import { alertasInventario, type AlertaInv } from './lib/sugerencias'
 import FichaPaciente from './pages/FichaPaciente'
+import WhatsApp from './pages/WhatsApp'
 
 const menu: { to: string; texto: string; roles: Rol[] }[] = [
   { to: '/dashboard', texto: 'Dashboard', roles: ['administrador'] },
   { to: '/agenda', texto: 'Agenda', roles: ['doctora', 'recepcion', 'administrador'] },
   { to: '/pacientes', texto: 'Pacientes', roles: ['doctora', 'recepcion', 'administrador'] },
+  { to: '/whatsapp', texto: 'WhatsApp', roles: ['recepcion', 'administrador'] },
   { to: '/cobrar', texto: 'Cobrar', roles: ['recepcion', 'administrador'] },
   { to: '/farmacia', texto: 'Farmacia', roles: ['doctora', 'recepcion', 'administrador'] },
   { to: '/caja', texto: 'Mi caja', roles: ['recepcion', 'administrador'] },
@@ -29,6 +31,15 @@ const menu: { to: string; texto: string; roles: Rol[] }[] = [
 export default function App() {
   const { session, perfil, cargando } = useSesion()
   const [alertasFarmacia, setAlertasFarmacia] = useState(0)
+  const [pendientesWa, setPendientesWa] = useState(0)
+  useEffect(() => {
+    if (!perfil?.activo || perfil.rol === 'doctora') return
+    const contar = () => supabase.from('wa_conversaciones').select('id', { count: 'exact', head: true }).or('requiere_atencion.eq.true,no_leidos.gt.0')
+      .then(({ count }) => setPendientesWa(count ?? 0))
+    contar()
+    const canal = supabase.channel('wa-globo').on('postgres_changes', { event: '*', schema: 'public', table: 'wa_conversaciones' }, contar).subscribe()
+    return () => { supabase.removeChannel(canal) }
+  }, [perfil?.id])
   useEffect(() => {
     if (!perfil?.activo) return
     supabase.from('alertas_inventario').select('*').then(({ data }) => {
@@ -52,7 +63,7 @@ export default function App() {
     <div className="layout">
       <nav className="menu">
         <img src="/logo.png" alt="Centro Integral Pediátrico" />
-        {visibles.map((m) => <NavLink key={m.to} to={m.to}>{m.texto}{m.to === '/farmacia' && alertasFarmacia > 0 && <span className="globo" title="Productos vencidos, por vencer en 30 días o por agotarse">{alertasFarmacia}</span>}</NavLink>)}
+        {visibles.map((m) => <NavLink key={m.to} to={m.to}>{m.texto}{m.to === '/farmacia' && alertasFarmacia > 0 && <span className="globo" title="Productos vencidos, por vencer en 30 días o por agotarse">{alertasFarmacia}</span>}{m.to === '/whatsapp' && pendientesWa > 0 && <span className="globo" title="Conversaciones por atender">{pendientesWa}</span>}</NavLink>)}
         <div className="usuario">
           <div><strong>{perfil.nombre}</strong></div>
           <div className="muted">{perfil.rol}</div>
@@ -65,6 +76,7 @@ export default function App() {
           <Route path="/consulta/:citaId" element={<Consulta />} />
  <Route path="/pacientes" element={<Pacientes />} />
           <Route path="/pacientes/:id" element={<FichaPaciente />} />
+          <Route path="/whatsapp" element={<WhatsApp />} />
           <Route path="/cobrar" element={<Cobrar />} />
           <Route path="/farmacia" element={<Farmacia />} />
           <Route path="/caja" element={<Caja />} />

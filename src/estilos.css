@@ -94,3 +94,28 @@ td { border-bottom: 1px solid var(--borde); padding: .5rem; vertical-align: midd
 .globo { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 99px; background: var(--rojo); color: #fff; font-size: .72rem; text-align: center; line-height: 18px; }
 .filtros { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
 .filtros button { padding: .4rem .8rem; }
+
+/* WhatsApp */
+.wa { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 1rem; align-items: start; }
+.wa > .tarjeta { margin-bottom: 0; }
+.wa-lista { max-height: calc(100vh - 160px); overflow: auto; }
+.wa-item { display: block; width: 100%; text-align: left; background: #fff; color: var(--gris); border-radius: 10px; padding: .6rem; border-bottom: 1px solid var(--borde); font-weight: 400; }
+.wa-item.activo { background: var(--turquesa-claro); }
+.wa-item-top, .wa-item-bajo { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+.wa-preview { color: #8a8889; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-atencion { color: #8a5a00; font-size: .8rem; font-weight: 700; margin-top: .2rem; }
+.wa-chat { display: flex; flex-direction: column; height: calc(100vh - 160px); }
+.wa-vacio { align-items: center; justify-content: center; }
+.wa-cabecera { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; border-bottom: 1px solid var(--borde); padding-bottom: .6rem; margin-bottom: .6rem; }
+.wa-acciones { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.wa-acciones button { padding: .4rem .8rem; }
+.wa-mensajes { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: .4rem; padding: .25rem; background: #f7f8f8; border-radius: 10px; }
+.wa-burbuja { max-width: 75%; padding: .5rem .7rem; border-radius: 12px; font-size: .92rem; }
+.wa-burbuja.entrante { align-self: flex-start; background: #fff; border: 1px solid var(--borde); }
+.wa-burbuja.saliente { align-self: flex-end; background: var(--turquesa-claro); }
+.wa-burbuja.autor-recepcion { background: var(--morado-claro); }
+.wa-autor { font-size: .72rem; font-weight: 800; color: var(--morado); }
+.wa-meta { font-size: .7rem; color: #8a8889; text-align: right; margin-top: .2rem; }
+.wa-escribir { display: flex; gap: .5rem; margin-top: .6rem; align-items: end; }
+.wa-escribir textarea { flex: 1; resize: vertical; }
+@media (max-width: 800px) { .wa { grid-template-columns: 1fr; } .wa-chat { height: 70vh; } }
